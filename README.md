@@ -1,6 +1,6 @@
 # Grain Shield 一期 · 基层小型粮仓基础管理系统
 
-> 课程设计《信息系统分析与设计》小组作业 · 6 人各领一个功能包 · **高兴负责整合**
+> 课程设计《信息系统分析与设计》小组作业 · 6 个功能包 · 5 人分领（高兴兼 P6 与 P1）· **高兴负责整合**
 > 本工程是**可运行骨架 + 冻结契约**：不连 MySQL 也能跑通全链路，每人在此之上把 mock 换成真实数据库实现。
 
 ---
@@ -95,12 +95,12 @@ grain-shield/
 
 ---
 
-## 三、六个人的文件边界（越界就会合并冲突）
+## 三、五个人的文件边界（越界就会合并冲突）
 
 | 成员 | 功能包 | 主要改这些文件 | 不动 |
 |---|---|---|---|
 | **高兴** | P6 底座 + 整合 | `openapi.yaml`、`README.md`、`docs/`、`common/**`、`web/src/api/`、`router/`、`layouts/`、`styles.css` | 各功能包 Controller / 页面 |
-| 高兴 | P1 登录与权限 | `AuthController.java`、`common/AuthInterceptor.java`、`sys_user`/`sys_role` 表、`views/Login.vue`、`views/System.vue` 用户部分 | 别人的表和接口 |
+| 高兴（兼） | P1 登录与权限 | `AuthController.java`、`common/AuthInterceptor.java`、`sys_user`/`sys_role` 表、`views/Login.vue`、`views/System.vue` 用户部分 | 别人的表和接口 |
 | 范曦蓓 | P2 粮仓台账 + 品种 | `GranaryController.java`、`granary`/`grain_type` 表、`views/Granary.vue`、`views/GrainType.vue` | 同上 |
 | 阮宇翔 | P3 出入库 / 库存 / 预警 | `InboundController.java`、`inbound`/`outbound`/`inventory` 表、`views/Inbound.vue`、`Outbound.vue`、`Inventory.vue` | 同上 |
 | 柳萤 | P4 环境数据 + 超限告警 | `EnvDataController.java`、`env_data` 表、`views/EnvData.vue` | 同上 |
