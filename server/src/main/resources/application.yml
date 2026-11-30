@@ -1,0 +1,31 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: grain-shield-server
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+
+# ============================================================
+# 骨架阶段刻意不连 MySQL：mvn spring-boot:run 必定能启动。
+# 各功能包负责人接真实数据库时，先在 pom.xml 补依赖，再放开下面：
+#   datasource:
+#     driver-class-name: com.mysql.cj.jdbc.Driver
+#     url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+#     username: root
+#     password: root
+# 建表脚本见 db/schema.sql，演示数据见 db/demo_data.sql
+# ============================================================
+
+grainshield:
+  # 温湿度超限告警阈值（加分功能 G-01）
+  temperature-max: 35.0
+  humidity-max: 80.0

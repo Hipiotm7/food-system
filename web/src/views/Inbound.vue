@@ -1,0 +1,81 @@
+<template>
+  <div>
+    <div class="page-head">
+      <div><h2>入库登记</h2><div class="desc">老师必做「出入库登记」· P3 阮宇翔 · 入库后库存自动增加</div></div>
+    </div>
+    <div v-if="err" class="msg error">{{ err }}</div>
+    <div v-if="ok" class="msg ok">{{ ok }}</div>
+
+    <div class="card">
+      <h3>新增入库单</h3>
+      <div class="form-row">
+        <div class="field"><label>粮仓 *</label>
+          <select v-model.number="form.granary_id"><option v-for="g in granaries" :key="g.id" :value="g.id">{{ g.granary_code }} {{ g.name }}</option></select>
+        </div>
+        <div class="field"><label>品种 *</label>
+          <select v-model="form.grain_type"><option v-for="t in types" :key="t.id" :value="t.grain_type_name">{{ t.grain_type_name }}</option></select>
+        </div>
+        <div class="field"><label>数量（吨）*</label><input v-model.number="form.quantity" type="number" step="0.01" /></div>
+        <button class="primary" @click="submit">提交入库</button>
+      </div>
+      <div class="note" style="margin-top:12px">数量 ≤ 0 会被后端拦截（测试场景 TC-10）；补货达到阈值后库存预警自动解除（TC-23）。</div>
+    </div>
+
+    <div class="card">
+      <div class="form-row" style="margin-bottom:12px">
+        <div class="field"><label>按粮仓筛选</label>
+          <select v-model.number="q.granary_id" @change="load"><option :value="0">全部</option><option v-for="g in granaries" :key="g.id" :value="g.id">{{ g.name }}</option></select>
+        </div>
+        <div class="field"><label>按品种筛选</label>
+          <select v-model="q.grain_type" @change="load"><option value="">全部</option><option v-for="t in types" :key="t.id" :value="t.grain_type_name">{{ t.grain_type_name }}</option></select>
+        </div>
+        <button @click="load">刷新</button>
+      </div>
+      <table>
+        <thead><tr><th>单据号</th><th>粮仓</th><th>品种</th><th>数量(吨)</th><th>操作人</th><th>登记时间</th></tr></thead>
+        <tbody>
+          <tr v-for="o in list" :key="o.id">
+            <td>{{ o.order_no }}</td><td>{{ granaryName(o.granary_id) }}</td>
+            <td>{{ o.grain_type }}</td><td>{{ o.quantity }}</td>
+            <td>{{ o.operator_id }}</td><td>{{ o.created_at }}</td>
+          </tr>
+          <tr v-if="!list.length"><td colspan="6" class="empty">暂无入库记录</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { api } from '../api/index.js'
+
+const granaries = ref([])
+const types = ref([])
+const list = ref([])
+const form = reactive({ granary_id: 1, grain_type: '稻谷', quantity: 100 })
+const q = reactive({ granary_id: 0, grain_type: '' })
+const err = ref('')
+const ok = ref('')
+
+function granaryName(id) {
+  const g = granaries.value.find(x => x.id === id)
+  return g ? g.name : id
+}
+async function loadBase() {
+  granaries.value = await api.get('/granaries')
+  types.value = await api.get('/grain-types')
+}
+async function load() {
+  try { list.value = await api.get('/inbound', q) } catch (e) { err.value = e.message }
+}
+async function submit() {
+  err.value = ''; ok.value = ''
+  try {
+    const o = await api.post('/inbound', form)
+    ok.value = '入库成功，单据号 ' + o.order_no + '，库存已自动增加'
+    await load()
+  } catch (e) { err.value = e.message }
+}
+onMounted(async () => { try { await loadBase(); await load() } catch (e) { err.value = e.message } })
+</script>
