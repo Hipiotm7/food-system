@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -30,9 +29,6 @@ public class MockStore {
     @Value("${grainshield.humidity-max:80.0}")
     private double humidityMax;
 
-    private final Map<String, Map<String, Object>> tokens = new ConcurrentHashMap<>();
-    private final List<Map<String, Object>> users = new ArrayList<>();
-    private final List<Map<String, Object>> roles = new ArrayList<>();
     private final List<Map<String, Object>> granaries = new ArrayList<>();
     private final List<Map<String, Object>> grainTypes = new ArrayList<>();
     private final List<Map<String, Object>> inboundOrders = new ArrayList<>();
@@ -43,7 +39,6 @@ public class MockStore {
     /** key = granaryId + "|" + grainType */
     private final Map<String, Map<String, Object>> inventory = new LinkedHashMap<>();
 
-    private final AtomicInteger seqUser = new AtomicInteger(10);
     private final AtomicInteger seqGranary = new AtomicInteger(10);
     private final AtomicInteger seqGrainType = new AtomicInteger(10);
     private final AtomicInteger seqInbound = new AtomicInteger(100);
@@ -112,15 +107,6 @@ public class MockStore {
     }
 
     private void initDemoData() {
-        roles.add(m("role_id", 1, "role_code", "admin", "role_name", "管理员"));
-        roles.add(m("role_id", 2, "role_code", "keeper", "role_name", "仓管员"));
-
-        users.add(m("id", 1, "username", "admin", "password", "123456",
-                "real_name", "高兴", "role_code", "admin", "status", 1));
-        users.add(m("id", 2, "username", "keeper", "password", "123456",
-                "real_name", "陈硕", "role_code", "keeper", "status", 1));
-        users.add(m("id", 3, "username", "keeper2", "password", "123456",
-                "real_name", "阮宇翔", "role_code", "keeper", "status", 1));
 
         granaries.add(m("id", 1, "granary_code", "G-001", "name", "城东粮仓",
                 "address", "城东镇粮站路 12 号", "capacity", 5000.0, "keeper_id", 2));
@@ -158,71 +144,6 @@ public class MockStore {
                 "updated_at", now()));
     }
 
-    // ---------------- P1 登录与权限 · 陈硕 ----------------
-    public Map<String, Object> userByToken(String token) {
-        return token == null ? null : tokens.get(token);
-    }
-
-    public Map<String, Object> login(String username, String password) {
-        for (Map<String, Object> u : users) {
-            if (str(u.get("username")).equals(username)
-                    && str(u.get("password")).equals(password)
-                    && integer(u.get("status")) == 1) {
-                String token = "gs-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-                Map<String, Object> safe = copy(u);
-                safe.remove("password");
-                tokens.put(token, safe);
-                return m("token", token, "user", safe);
-            }
-        }
-        throw new BizException("用户名或密码错误，或账号已停用");
-    }
-
-    public void logout(String token) { if (token != null) tokens.remove(token); }
-
-    public List<Map<String, Object>> listUsers() {
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (Map<String, Object> u : users) {
-            Map<String, Object> safe = copy(u);
-            safe.remove("password");
-            out.add(safe);
-        }
-        return out;
-    }
-
-    public Map<String, Object> createUser(Map<String, Object> body) {
-        String username = str(body.get("username"));
-        for (Map<String, Object> u : users) {
-            if (str(u.get("username")).equals(username)) throw new BizException("用户名已存在");
-        }
-        Map<String, Object> u = m("id", seqUser.incrementAndGet(),
-                "username", username,
-                "password", body.getOrDefault("password", "123456"),
-                "real_name", body.getOrDefault("real_name", username),
-                "role_code", body.getOrDefault("role_code", "keeper"),
-                "status", 1);
-        users.add(u);
-        Map<String, Object> safe = copy(u); safe.remove("password");
-        return safe;
-    }
-
-    public Map<String, Object> updateUser(int id, Map<String, Object> body) {
-        Map<String, Object> u = findById(users, id);
-        if (u == null) throw new BizException("用户不存在");
-        for (String k : Arrays.asList("real_name", "role_code", "status", "password")) {
-            if (body.containsKey(k)) u.put(k, body.get(k));
-        }
-        Map<String, Object> safe = copy(u); safe.remove("password");
-        return safe;
-    }
-
-    public void disableUser(int id) {
-        Map<String, Object> u = findById(users, id);
-        if (u == null) throw new BizException("用户不存在");
-        u.put("status", 0);
-    }
-
-    public List<Map<String, Object>> listRoles() { return new ArrayList<>(roles); }
 
     // ---------------- P2 粮仓台账 / 品种 · 范曦蓓 ----------------
     public List<Map<String, Object>> listGranaries(Map<String, Object> q) {

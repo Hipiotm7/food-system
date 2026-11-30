@@ -16,7 +16,7 @@ servers:
 
 tags:
   - name: P1 登录与权限
-    description: 负责人 陈硕（被其余 5 块依赖，接口先交）
+    description: 负责人 高兴（被其余 5 块依赖，接口先交）
   - name: P2 粮仓台账
     description: 负责人 范曦蓓（被 P3 / P4 / P5 依赖）
   - name: P3 出入库与库存
@@ -30,13 +30,13 @@ security:
   - token: []
 
 paths:
-  # ============ P1 登录与权限 · 陈硕 ============
+  # ============ P1 登录与权限 · 高兴 ============
   /api/auth/login:
     post:
       tags: [P1 登录与权限]
       summary: 登录并返回 token
       operationId: login
-      x-owner: 陈硕
+      x-owner: 高兴
       security: []
       requestBody:
         required: true
@@ -56,7 +56,7 @@ paths:
       tags: [P1 登录与权限]
       summary: 登出
       operationId: logout
-      x-owner: 陈硕
+      x-owner: 高兴
       responses:
         '200':
           description: OK
@@ -69,7 +69,7 @@ paths:
       tags: [P1 登录与权限]
       summary: 获取当前用户与角色
       operationId: currentUser
-      x-owner: 陈硕
+      x-owner: 高兴
       responses:
         '200':
           description: OK
@@ -87,7 +87,7 @@ paths:
       tags: [P1 登录与权限]
       summary: 用户列表（仅管理员）
       operationId: listUsers
-      x-owner: 陈硕
+      x-owner: 高兴
       x-permission: admin
       responses:
         '200':
@@ -107,7 +107,7 @@ paths:
       tags: [P1 登录与权限]
       summary: 新增用户
       operationId: createUser
-      x-owner: 陈硕
+      x-owner: 高兴
       x-permission: admin
       requestBody:
         required: true
@@ -129,7 +129,7 @@ paths:
       tags: [P1 登录与权限]
       summary: 修改用户 / 重置密码
       operationId: updateUser
-      x-owner: 陈硕
+      x-owner: 高兴
       x-permission: admin
       requestBody:
         required: true
@@ -148,7 +148,7 @@ paths:
       tags: [P1 登录与权限]
       summary: 停用用户（逻辑删除，status 置 0）
       operationId: disableUser
-      x-owner: 陈硕
+      x-owner: 高兴
       x-permission: admin
       responses:
         '200':
@@ -162,7 +162,7 @@ paths:
       tags: [P1 登录与权限]
       summary: 角色枚举（admin / keeper）
       operationId: listRoles
-      x-owner: 陈硕
+      x-owner: 高兴
       responses:
         '200':
           description: OK

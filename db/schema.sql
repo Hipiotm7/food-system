@@ -9,7 +9,7 @@ USE grain_shield;
 
 SET NAMES utf8mb4;
 
--- ==================== P1 登录与权限 · 陈硕 ====================
+-- ==================== P1 登录与权限 · 高兴 ====================
 DROP TABLE IF EXISTS sys_role;
 DROP TABLE IF EXISTS sys_user;
 
