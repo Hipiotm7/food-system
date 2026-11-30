@@ -1,6 +1,7 @@
 -- Grain Shield 一期 · 数据库建表脚本
 -- MySQL 8.0 / utf8mb4；导入顺序：schema.sql → demo_data.sql
 -- 字段命名规范：全链路 snake_case，列名 = openapi.yaml 字段 = 前端表单字段名，禁止改名
+-- 口径统一（v1.1）：sys_user.role_code 与 openapi.yaml SysUser.role_code、MockStore、前端表单同名
 -- 每张表标注功能包负责人，只改自己那几张表
 
 CREATE DATABASE IF NOT EXISTS grain_shield DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -9,7 +10,6 @@ USE grain_shield;
 SET NAMES utf8mb4;
 
 -- ==================== P1 登录与权限 · 陈硕 ====================
-DROP TABLE IF EXISTS sys_user_role;
 DROP TABLE IF EXISTS sys_role;
 DROP TABLE IF EXISTS sys_user;
 
@@ -18,6 +18,7 @@ CREATE TABLE sys_user (
   username    VARCHAR(64)  NOT NULL                COMMENT '登录账号',
   password    VARCHAR(128) NOT NULL                COMMENT '密码（演示用明文，二期再谈加密）',
   real_name   VARCHAR(64)  DEFAULT NULL            COMMENT '姓名',
+  role_code   VARCHAR(32)  NOT NULL DEFAULT 'keeper' COMMENT 'admin 管理员 / keeper 仓管员；与 openapi.yaml SysUser.role_code 同名',
   status      TINYINT      NOT NULL DEFAULT 1      COMMENT '1 启用 / 0 停用',
   created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -32,11 +33,7 @@ CREATE TABLE sys_role (
   UNIQUE KEY uk_sys_role_code (role_code)
 ) ENGINE=InnoDB COMMENT='系统角色（仅两级）';
 
-CREATE TABLE sys_user_role (
-  user_id  BIGINT NOT NULL,
-  role_id  BIGINT NOT NULL,
-  PRIMARY KEY (user_id, role_id)
-) ENGINE=InnoDB COMMENT='用户角色关联';
+-- 一期仅两级角色，role_code 直接存于 sys_user，不另设关联表（避免与契约 SysUser 字段冲突）
 
 -- ==================== P2 粮仓台账 · 范曦蓓 ====================
 DROP TABLE IF EXISTS granary;
