@@ -15,15 +15,16 @@ spring:
     default-property-inclusion: non_null
 
 # ============================================================
-# 骨架阶段刻意不连 MySQL：mvn spring-boot:run 必定能启动。
-# 各功能包负责人接真实数据库时，先在 pom.xml 补依赖，再放开下面：
-#   datasource:
-#     driver-class-name: com.mysql.cj.jdbc.Driver
-#     url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
-#     username: root
-#     password: root
+# P3 出入库与库存 · 阮宇翔：连接真实 MySQL（2026-11-30 放开）
+# 项目专用免密码实例：端口 3307，数据目录 C:/Users/Lenovo/Desktop/grain-shield-mysql/data
+# 启动命令：mysqld --defaults-file=C:/Users/Lenovo/Desktop/grain-shield-mysql/my.ini --console
 # 建表脚本见 db/schema.sql，演示数据见 db/demo_data.sql
 # ============================================================
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3307/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: ""
 
 grainshield:
   # 温湿度超限告警阈值（加分功能 G-01）
@@ -38,6 +39,6 @@ grainshield:
     # token 有效期（分钟），过期后需重新登录
     token-ttl-minutes: 120
     # 仅 storage=jdbc 时生效
-    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    jdbc-url: jdbc:mysql://localhost:3307/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     jdbc-username: root
-    jdbc-password: root
+    jdbc-password: ""

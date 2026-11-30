@@ -41,6 +41,12 @@
       <optional>true</optional>
     </dependency>
 
+    <!-- P3 出入库与库存 · 阮宇翔：JdbcTemplate + 声明式事务（@Transactional） -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jdbc</artifactId>
+    </dependency>
+
     <!-- P1 单元测试：老师评语指出「没有相应代码、测试、验证结果」，这里补齐 -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
