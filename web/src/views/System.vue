@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-head">
-      <div><h2>用户与备份</h2><div class="desc">老师必做「登录与角色权限」· P1 陈硕 / P5 王润泽</div></div>
+      <div><h2>用户与备份</h2><div class="desc">老师必做「登录与角色权限」· P1 高兴 / P5 王润泽</div></div>
       <button class="primary" @click="backup">手动备份</button>
     </div>
     <div v-if="err" class="msg error">{{ err }}</div>

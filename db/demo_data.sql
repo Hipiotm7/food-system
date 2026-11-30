@@ -1,5 +1,5 @@
 -- Grain Shield 一期 · 演示数据
--- 负责人：王润泽（P5），陈硕协同维护账号部分
+-- 负责人：王润泽（P5），高兴协同维护账号部分
 -- 导入顺序固定：schema.sql → demo_data.sql
 -- 目标规模：3 个粮仓 / 2 个角色 / 3 个演示账号 / 20 条环境数据
 -- 口径统一（v1.1）：账号 admin/keeper/keeper2；粮仓编号 G-00x；品种 3 个；
@@ -8,15 +8,15 @@
 
 USE grain_shield;
 
--- 角色（陈硕）
+-- 角色（高兴）
 INSERT INTO sys_role (role_id, role_code, role_name) VALUES
   (1, 'admin',  '管理员'),
   (2, 'keeper', '仓管员');
 
--- 演示账号（陈硕）：密码均为 123456
+-- 演示账号（高兴）：密码均为 123456
 INSERT INTO sys_user (id, username, password, real_name, role_code, status) VALUES
   (1, 'admin',   '123456', '高兴',   'admin',  1),
-  (2, 'keeper',  '123456', '陈硕',   'keeper', 1),
+  (2, 'keeper',  '123456', '高兴',   'keeper', 1),
   (3, 'keeper2', '123456', '阮宇翔', 'keeper', 1);
 
 -- 粮仓（范曦蓓协同造数）

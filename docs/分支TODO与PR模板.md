@@ -17,7 +17,7 @@
 
 ---
 
-## feat/p1-auth · 陈硕 · 登录与权限
+## feat/p1-auth · 高兴 · 登录与权限
 
 - 库表：`sys_user`、`sys_role`
 - 接口：`/api/auth/login`、`/api/auth/logout`、`/api/roles`、`/api/users`（增删改查）

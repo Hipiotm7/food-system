@@ -100,7 +100,7 @@ grain-shield/
 | 成员 | 功能包 | 主要改这些文件 | 不动 |
 |---|---|---|---|
 | **高兴** | P6 底座 + 整合 | `openapi.yaml`、`README.md`、`docs/`、`common/**`、`web/src/api/`、`router/`、`layouts/`、`styles.css` | 各功能包 Controller / 页面 |
-| 陈硕 | P1 登录与权限 | `AuthController.java`、`common/AuthInterceptor.java`、`sys_user`/`sys_role` 表、`views/Login.vue`、`views/System.vue` 用户部分 | 别人的表和接口 |
+| 高兴 | P1 登录与权限 | `AuthController.java`、`common/AuthInterceptor.java`、`sys_user`/`sys_role` 表、`views/Login.vue`、`views/System.vue` 用户部分 | 别人的表和接口 |
 | 范曦蓓 | P2 粮仓台账 + 品种 | `GranaryController.java`、`granary`/`grain_type` 表、`views/Granary.vue`、`views/GrainType.vue` | 同上 |
 | 阮宇翔 | P3 出入库 / 库存 / 预警 | `InboundController.java`、`inbound`/`outbound`/`inventory` 表、`views/Inbound.vue`、`Outbound.vue`、`Inventory.vue` | 同上 |
 | 柳萤 | P4 环境数据 + 超限告警 | `EnvDataController.java`、`env_data` 表、`views/EnvData.vue` | 同上 |
@@ -115,7 +115,7 @@ grain-shield/
 ```
 main                    受保护，只有高兴能合并
 feat/p6-base            高兴（骨架、契约、公共件）
-feat/p1-auth            陈硕
+feat/p1-auth            高兴
 feat/p2-granary         范曦蓓
 feat/p3-inout           阮宇翔
 feat/p4-env             柳萤

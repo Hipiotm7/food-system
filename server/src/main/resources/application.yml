@@ -29,3 +29,15 @@ grainshield:
   # 温湿度超限告警阈值（加分功能 G-01）
   temperature-max: 35.0
   humidity-max: 80.0
+
+  # ===== P1 登录与权限 · 高兴 =====
+  auth:
+    # memory = 内存实现（默认，零依赖，启动即演示）
+    # jdbc   = MySQL 实现（需先建库建表，重启后数据仍可查询）
+    storage: memory
+    # token 有效期（分钟），过期后需重新登录
+    token-ttl-minutes: 120
+    # 仅 storage=jdbc 时生效
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    jdbc-username: root
+    jdbc-password: root
