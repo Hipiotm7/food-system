@@ -659,7 +659,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Result'
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BackupLog'
   /api/backup/logs:
     get:
       tags: [P5 首页看板与备份]
@@ -865,6 +870,9 @@ components:
               humidity: { type: number, format: double }
         backup_count: { type: integer }
         warning_count: { type: integer, description: 当前库存预警条数（看板预警卡片用） }
+        env_alarm_count:
+          type: integer
+          description: 温湿度超限告警条数（加分功能 G-01 的看板卡片）；骨架实现已返回，此处补登记
 
     GrainType:
       type: object
