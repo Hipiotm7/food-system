@@ -41,3 +41,14 @@ grainshield:
     jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     jdbc-username: root
     jdbc-password: root
+
+  # ===== P5 首页看板与备份 · 王润泽 =====
+  p5:
+    # memory = 内存演示数据（默认，没装 MySQL 也能看板 / 导出 / 备份）
+    # jdbc   = MySQL 聚合查询 + 真实 SQL 导出（需先导 db/schema.sql → db/demo_data.sql）
+    storage: memory
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    jdbc-username: root
+    jdbc-password: root
+    # 备份落盘目录；相对后端工作目录，部署时建议改成绝对路径
+    backup-dir: backups
