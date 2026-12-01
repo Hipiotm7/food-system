@@ -15,13 +15,12 @@ spring:
     default-property-inclusion: non_null
 
 # ============================================================
-# 骨架阶段刻意不连 MySQL：mvn spring-boot:run 必定能启动。
-# 各功能包负责人接真实数据库时，先在 pom.xml 补依赖，再放开下面：
-#   datasource:
-#     driver-class-name: com.mysql.cj.jdbc.Driver
-#     url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
-#     username: root
-#     password: root
+# 默认不连 MySQL：mvn spring-boot:run 必定能启动（auth/p5 均 storage=memory）。
+# pom.xml 已含 mysql-connector-j 与 spring-boot-starter-jdbc，不需要再补依赖。
+# 接真实库时，把本机端口 / 密码 / 路径写进 application-local.yml（已被 .gitignore
+# 忽略，不会提交），或在启动命令里显式传参；禁止把本机配置直接提交进 main。
+#   spring.datasource.url / username / password        —— P3 出入库与库存
+#   grainshield.auth.jdbc-*  / grainshield.p5.jdbc-*   —— P1 与 P5（storage=jdbc 时）
 # 建表脚本见 db/schema.sql，演示数据见 db/demo_data.sql
 # ============================================================
 

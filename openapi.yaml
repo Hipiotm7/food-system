@@ -1,9 +1,11 @@
 openapi: 3.0.3
 info:
   title: Grain Shield 一期 API 契约
-  version: 1.0.0
+  version: 1.1.0
   description: |
-    基层小型粮仓基础管理系统（一期）接口契约 v1.0，由高兴冻结；后续变更由整合人陈硕统一同步。
+    基层小型粮仓基础管理系统（一期）接口契约 v1.1：v1.0 由高兴冻结；P5 合入后补登记
+    DashboardSummary.env_alarm_count 与 POST /api/backup 的 BackupLog 响应体，契约升至 v1.1。
+    后续变更由整合人陈硕统一同步。
     - 全链路统一 snake_case：数据库字段 = 接口 JSON 字段 = 前端表单字段名，禁止在 Java/JS 层改名。
     - 统一返回体 {code, message, data}；code 200 成功，400 参数错误，401 未登录，403 无权限，500 服务异常。
     - 一期不做分页，列表接口返回全量数组。
