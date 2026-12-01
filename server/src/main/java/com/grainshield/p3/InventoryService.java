@@ -107,6 +107,10 @@ public class InventoryService {
         if (granaryId <= 0) {
             throw new BizException("粮仓不能为空");
         }
+        if (!repo.granaryExists(granaryId)) {
+            // 整合整改：校验粮仓存在，避免给不存在的仓设阈值产生孤儿库存行
+            throw new BizException("粮仓不存在");
+        }
         if (grainType.isEmpty()) {
             throw new BizException("品种不能为空");
         }

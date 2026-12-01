@@ -1,5 +1,6 @@
 package com.grainshield.p5;
 
+import com.grainshield.common.DemoDataStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,14 +35,15 @@ class DashboardServiceTest {
 
     @BeforeEach
     void setUp(@TempDir Path tempDir) {
-        repository = new InMemoryDashboardRepository();
+        repository = new InMemoryDashboardRepository(new DemoDataStore());
         backupDir = tempDir.toFile();
         service = newService(repository, backupDir);
     }
 
     private DashboardService newService(DashboardRepository repo, File dir) {
         BackupWriter writer = new SnapshotBackupWriter(repo, dir.getAbsolutePath());
-        return new DashboardService(repo, writer, 35.0, 80.0);
+        // 阈值与 application.yml 的 grainshield.temperature-max / humidity-max 一致（26 / 65）
+        return new DashboardService(repo, writer, 26.0, 65.0);
     }
 
     // ---------------- 看板 ----------------
@@ -52,9 +54,9 @@ class DashboardServiceTest {
         Map<String, Object> s = service.summary();
         assertEquals(3, s.get("granary_count"));
         assertEquals(4050.0, (Double) s.get("inventory_total"), 0.001);
-        assertEquals(3, s.get("env_record_count"));
+        assertEquals(20, s.get("env_record_count"));
         assertEquals(1, s.get("warning_count"));
-        assertEquals(1, s.get("env_alarm_count"));
+        assertEquals(2, s.get("env_alarm_count"));
         assertEquals(0, s.get("backup_count"));
     }
 
@@ -64,7 +66,7 @@ class DashboardServiceTest {
         // 演示数据：G-002 玉米 50 吨 < 阈值 100 吨，其余三行都高于阈值
         assertEquals(1, service.summary().get("warning_count"));
 
-        DashboardRepository edge = new InMemoryDashboardRepository() {
+        DashboardRepository edge = new InMemoryDashboardRepository(new DemoDataStore()) {
             @Override
             public List<Map<String, Object>> inventoryRows() {
                 List<Map<String, Object>> rows = new ArrayList<>();
@@ -91,16 +93,17 @@ class DashboardServiceTest {
     @Test
     @DisplayName("G-01 温湿度超限按阈值统计，阈值内不计")
     void envAlarmHonoursThreshold() {
-        assertEquals(1, repository.countEnvAlarms(35.0, 80.0));
-        assertEquals(0, repository.countEnvAlarms(40.0, 90.0));
-        assertEquals(3, repository.countEnvAlarms(20.0, 50.0));
+        // demo_data.sql 基线：66.8 / 65.5 两条湿度超 65（26/65 阈值下共 2 条）
+        assertEquals(2, repository.countEnvAlarms(26.0, 65.0));
+        assertEquals(0, repository.countEnvAlarms(35.0, 80.0));
+        assertEquals(20, repository.countEnvAlarms(20.0, 50.0));
     }
 
     @Test
     @DisplayName("温湿度趋势按时间正序，条数不超过 10")
     void envTrendIsAscending() {
         List<Map<String, Object>> trend = repository.recentEnvTrend(10);
-        assertEquals(3, trend.size());
+        assertEquals(10, trend.size());
         assertTrue(String.valueOf(trend.get(0).get("recorded_at"))
                 .compareTo(String.valueOf(trend.get(2).get("recorded_at"))) < 0);
         assertEquals(2, repository.recentEnvTrend(2).size());
@@ -133,7 +136,7 @@ class DashboardServiceTest {
     @Test
     @DisplayName("CSV 转义：粮仓名含逗号/引号时不串列")
     void exportCsvEscapesCommaAndQuote() {
-        DashboardRepository tricky = new InMemoryDashboardRepository() {
+        DashboardRepository tricky = new InMemoryDashboardRepository(new DemoDataStore()) {
             @Override
             public List<Map<String, Object>> inventoryRows() {
                 List<Map<String, Object>> rows = new ArrayList<>();

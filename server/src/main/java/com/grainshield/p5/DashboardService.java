@@ -30,8 +30,8 @@ public class DashboardService {
 
     public DashboardService(DashboardRepository repository,
                             BackupWriter backupWriter,
-                            @Value("${grainshield.temperature-max:35.0}") double temperatureMax,
-                            @Value("${grainshield.humidity-max:80.0}") double humidityMax) {
+                            @Value("${grainshield.temperature-max:26.0}") double temperatureMax,
+                            @Value("${grainshield.humidity-max:65.0}") double humidityMax) {
         this.repository = repository;
         this.backupWriter = backupWriter;
         this.temperatureMax = temperatureMax;

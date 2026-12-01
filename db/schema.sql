@@ -16,7 +16,7 @@ DROP TABLE IF EXISTS sys_user;
 CREATE TABLE sys_user (
   id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '用户 id',
   username    VARCHAR(64)  NOT NULL                COMMENT '登录账号',
-  password    VARCHAR(128) NOT NULL                COMMENT '密码（演示用明文，二期再谈加密）',
+  password    VARCHAR(128) NOT NULL                COMMENT '密码：SHA-256+固定盐；演示账号 123456 由 PasswordEncoder 兼容明文',
   real_name   VARCHAR(64)  DEFAULT NULL            COMMENT '姓名',
   role_code   VARCHAR(32)  NOT NULL DEFAULT 'keeper' COMMENT 'admin 管理员 / keeper 仓管员；与 openapi.yaml SysUser.role_code 同名',
   status      TINYINT      NOT NULL DEFAULT 1      COMMENT '1 启用 / 0 停用',

@@ -11,8 +11,9 @@ import java.util.Map;
  *   InMemoryDashboardRepository  内存演示数据（默认，零依赖，启动即演示）
  *   JdbcDashboardRepository      MySQL 真库（grainshield.p5.storage=jdbc）
  *
- * 这样写的原因：P2/P3/P4 还在用 MockStore，看板只要读的是同一套「表」，
- * 等他们各自落库后，看板不用改一行代码就能显示真数据；本机没装 MySQL 时也能演示。
+ * 这样写的原因：看板不自己造数据，只读「台账 / 库存 / 环境 / 备份」四张表的口径。
+ * memory 模式下四个功能包共享 common.DemoDataStore（同一份基线），看板数字与页面操作实时联动；
+ * 接真库后走聚合 SQL，看板不用改一行业务代码。
  */
 public interface DashboardRepository {
 

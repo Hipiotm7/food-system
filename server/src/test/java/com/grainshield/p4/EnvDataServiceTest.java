@@ -1,6 +1,7 @@
 package com.grainshield.p4;
 
 import com.grainshield.common.BizException;
+import com.grainshield.common.DemoDataStore;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class EnvDataServiceTest {
 
     @BeforeEach
     void setUp() {
-        repository = new InMemoryEnvDataRepository();
+        repository = new InMemoryEnvDataRepository(new DemoDataStore());
         service = new EnvDataService(repository);
     }
 

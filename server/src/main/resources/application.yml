@@ -17,6 +17,8 @@ spring:
 # 注意：本项目各功能包用「原生 JDBC + 独立连接参数」按开关接库，
 # 不配置 spring.datasource —— 这样没装 MySQL 的电脑 clone 下来
 # 直接 mvn spring-boot:run 就能启动演示，不会因为连不上库而失败。
+# 默认 memory 模式下，五个功能包共享 common/DemoDataStore 这一份内存基线
+# （口径 = db/demo_data.sql），页面之间数字联动。
 # pom.xml 已含 mysql-connector-j，不需要再补依赖。
 # 本机端口 / 密码差异写进 application-local.yml（已被 .gitignore 忽略，
 # 不会提交），或在启动命令里显式传参；禁止把本机配置直接提交进 main。
@@ -25,7 +27,7 @@ spring:
 grainshield:
   # 温湿度超限告警阈值（加分功能 G-01）
   # 与 openapi.yaml /api/env-data/alarms 的 temp_limit / humidity_limit 默认值一致；
-  # MockStore、P4 Service/Controller、前端页面四处同名同值，禁止再写死数字。
+  # DemoDataStore、P4 Service/Controller、前端页面四处同名同值，禁止再写死数字。
   temperature-max: 26.0
   humidity-max: 65.0
 
@@ -38,6 +40,15 @@ grainshield:
     token-ttl-minutes: 120
     # 仅 storage=jdbc 时生效；端口/账号按本机 MySQL 改，默认 3306
     jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    jdbc-username: root
+    jdbc-password: root
+
+  # ===== P2 粮仓台账 + 品种 · 范曦蓓 =====
+  p2:
+    # memory = 共享 DemoDataStore（默认，建仓立即可入库、看板联动）
+    # jdbc   = MySQL 真库（granary / grain_type 两张表）
+    storage: memory
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
     jdbc-username: root
     jdbc-password: root
 

@@ -23,9 +23,9 @@ import java.util.List;
  *   POST /api/env-data/batch   批量导入（单次最多 20 条，返回 BatchResult）
  *   GET  /api/env-data/alarms  温湿度超限告警
  *
- * 骨架里的 MockStore 调用已换成 p4/EnvDataService（Service → Repository 接口 →
+ * 骨架里的占位调用已换成 p4/EnvDataService（Service → Repository 接口 →
  * 内存/JDBC 双实现）；阈值不再写死在代码里，从 application.yml 的
- * grainshield.temperature-max / humidity-max 注入，与 MockStore、契约、前端一致。
+ * grainshield.temperature-max / humidity-max 注入，与 DemoDataStore、契约、前端一致。
  * 登录鉴权由 common/AuthInterceptor 统一处理，本类不重复实现。
  */
 @RestController

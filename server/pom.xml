@@ -59,9 +59,7 @@
   </build>
 </project>
 <!--
-  说明：骨架阶段刻意只依赖 web + validation，保证 mvn spring-boot:run 必定能启动（暂不连 MySQL）。
-  各功能包负责人接手真实数据库时，在 <dependencies> 里自行补依赖（二选一，别两人都加）：
-    spring-boot-starter-jdbc + mysql-connector-java（JdbcTemplate 方案）
-    或 mybatis-plus-boot-starter + mysql-connector-java（MyBatis-Plus 方案）
-  并在 src/main/resources/application.yml 中放开 datasource 配置。
+  说明：五个功能包（P1/P2/P3/P4/P5）统一采用「原生 JDBC + storage 开关」接库：
+  pom 已包含 mysql-connector-j，无需再补依赖；各包在 application.yml 里
+  把 grainshield.pX.storage 改为 jdbc 即连真库，默认 memory 零依赖可演示。
 -->
