@@ -14,15 +14,13 @@ spring:
     time-zone: GMT+8
     default-property-inclusion: non_null
 
-# ============================================================
-# 默认不连 MySQL：mvn spring-boot:run 必定能启动（auth/p5 均 storage=memory）。
-# pom.xml 已含 mysql-connector-j 与 spring-boot-starter-jdbc，不需要再补依赖。
-# 接真实库时，把本机端口 / 密码 / 路径写进 application-local.yml（已被 .gitignore
-# 忽略，不会提交），或在启动命令里显式传参；禁止把本机配置直接提交进 main。
-#   spring.datasource.url / username / password        —— P3 出入库与库存
-#   grainshield.auth.jdbc-*  / grainshield.p5.jdbc-*   —— P1 与 P5（storage=jdbc 时）
+# 注意：本项目各功能包用「原生 JDBC + 独立连接参数」按开关接库，
+# 不配置 spring.datasource —— 这样没装 MySQL 的电脑 clone 下来
+# 直接 mvn spring-boot:run 就能启动演示，不会因为连不上库而失败。
+# pom.xml 已含 mysql-connector-j，不需要再补依赖。
+# 本机端口 / 密码差异写进 application-local.yml（已被 .gitignore 忽略，
+# 不会提交），或在启动命令里显式传参；禁止把本机配置直接提交进 main。
 # 建表脚本见 db/schema.sql，演示数据见 db/demo_data.sql
-# ============================================================
 
 grainshield:
   # 温湿度超限告警阈值（加分功能 G-01）
@@ -36,8 +34,18 @@ grainshield:
     storage: memory
     # token 有效期（分钟），过期后需重新登录
     token-ttl-minutes: 120
-    # 仅 storage=jdbc 时生效
+    # 仅 storage=jdbc 时生效；端口/账号按本机 MySQL 改，默认 3306
     jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    jdbc-username: root
+    jdbc-password: root
+
+  # ===== P3 出入库与库存 · 阮宇翔 =====
+  p3:
+    # memory = 内存演示数据（默认，零依赖，clone 即可跑全链路）
+    # jdbc   = MySQL 真库（需先导 db/schema.sql + db/demo_data.sql，重启后数据仍在）
+    storage: memory
+    # 仅 storage=jdbc 时生效；按自己的 MySQL 端口/账号密码修改
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
     jdbc-username: root
     jdbc-password: root
 
