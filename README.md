@@ -68,10 +68,13 @@ mysql -u root -p grain_shield < db/demo_data.sql
 | `grainshield.auth.storage` | P1 账号与会话 | `memory` / 改 `jdbc` 走 `sys_user` 表 |
 | `grainshield.p5.storage` | P5 看板聚合 SQL 与备份 | `memory` / 改 `jdbc` 走聚合查询 |
 
-> ⚠️ **合并 P3 前必看**：`feat/p3-inout` 把数据源写成 `localhost:3307` 免密码，MySQL 数据目录写死在
-> `C:/Users/Lenovo/Desktop/grain-shield-mysql/`，那是作者本机路径；P5 的 `grainshield.p5.jdbc-*`
-> 仍指 `3306 / root / root`。两边端口、密码不一致，且 P3 **没有内存回退**（纯 JdbcTemplate）。
-> 别人 clone 后必须改成自己的地址 / 端口 / 密码，否则启动连不上库。合并前请由整合人统一这几处配置。
+> ⚠️ **合并 P3 前必看**：`feat/p3-inout` 把数据源写成 `localhost:3307` 免密码。`localhost` 指
+> 「运行后端的那台电脑自己」——阮宇翔本机装了 3307 免密码 MySQL 所以能跑；**别人 clone 下来，
+> localhost 仍指向自己的电脑**，只要本机没有 3307 的 MySQL，P3 的出入库 / 库存 / 预警就连不上库
+> （P3 纯 JdbcTemplate，没有内存回退，连不上即功能全挂）。P5 的 `grainshield.p5.jdbc-*` 仍指
+> `3306 / root / root`，和 P3 的 3307 空密码也对不上。合并前请由整合人统一：
+> ① 数据源改回 `3306` + 统一账号密码（与 P5 对齐）；② 更稳妥的做法是照 P1 / P5 的写法给 P3 也加
+> `storage=memory|jdbc` 开关、默认 `memory`，没装 MySQL 的人照样能演示全链路。
 
 ---
 
