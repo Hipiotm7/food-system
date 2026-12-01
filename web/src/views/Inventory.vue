@@ -19,7 +19,7 @@
         <div class="field"><label>阈值（吨）</label><input v-model.number="th.min_quantity" type="number" step="0.01" /></div>
         <button class="primary" @click="setThreshold">保存阈值</button>
       </div>
-      <div class="note" style="margin-top:12px">仓管员点这个按钮会被后端返回 403（越权测试 TC-05）；阈值边界与补货解除见 TC-22 / TC-23。</div>
+      <div class="note" style="margin-top:12px">选择粮仓与品种后自动回填当前阈值；仓管员点保存会被后端返回 403（越权测试 TC-05）；阈值边界与补货解除见 TC-22 / TC-23。</div>
     </div>
 
     <div class="card">
@@ -56,7 +56,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { api } from '../api/index.js'
 
 const list = ref([])
@@ -71,6 +71,14 @@ function granaryName(id) {
   const g = granaries.value.find(x => x.id === id)
   return g ? g.name : id
 }
+watch([() => th.granary_id, () => th.grain_type], async () => {
+  if (!th.granary_id || !th.grain_type) return
+  try {
+    const rows = await api.get('/inventory/' + th.granary_id)
+    const row = rows.find(x => x.grain_type === th.grain_type)
+    th.min_quantity = row ? Number(row.min_quantity) : 0
+  } catch (e) { /* 阈值回填失败不影响手工输入 */ }
+})
 async function load() {
   err.value = ''
   try {

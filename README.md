@@ -1,7 +1,7 @@
 # Grain Shield 一期 · 基层小型粮仓基础管理系统
 
 > 课程设计《信息系统分析与设计》小组作业 · 6 个功能包 · 6 人分领 · 组长高兴（已交付 P6 底座与 P1）· **整合人陈硕**
-> 本工程是**可运行骨架 + 冻结契约**：默认走内存实现，不装 MySQL 也能跑通全链路；接真实库的双实现已由 P1 / P3 / P5 落地，可用配置切换。
+> 本工程是**可运行骨架 + 冻结契约**：默认走内存实现，不装 MySQL 也能跑通全链路；接真实库的双实现已由 P1 / P3 / P4 / P5 落地，可用配置切换。
 
 ---
 
@@ -64,17 +64,21 @@ mysql -u root -p grain_shield < db/demo_data.sql
 
 | 配置 | 作用 | 当前默认 |
 |---|---|---|
-| `spring.datasource.*` | P3 出入库 / 库存（JdbcTemplate + `@Transactional`） | 已放开，需有可用 MySQL |
+| `spring.datasource.*` | 不再使用 | main 上**不配置**（含 P3 / P4）；各功能包用各自的 `jdbc-*` 独立参数按 storage 开关接库，避免 Hikari 启动即取连接把整个后端拖挂 |
 | `grainshield.auth.storage` | P1 账号与会话 | `memory` / 改 `jdbc` 走 `sys_user` 表 |
+| `grainshield.p3.storage` | P3 出入库与库存 | `memory`（默认）/ 改 `jdbc` 走 `inventory` 等表；已随 PR #2 合入 main |
+| `grainshield.p4.storage` | P4 环境数据与超限告警 | `memory`（默认）/ 改 `jdbc` 走 `env_data` 表；已合并 main |
 | `grainshield.p5.storage` | P5 看板聚合 SQL 与备份 | `memory` / 改 `jdbc` 走聚合查询 |
 
-> ⚠️ **合并 P3 前必看**：`feat/p3-inout` 把数据源写成 `localhost:3307` 免密码。`localhost` 指
-> 「运行后端的那台电脑自己」——阮宇翔本机装了 3307 免密码 MySQL 所以能跑；**别人 clone 下来，
-> localhost 仍指向自己的电脑**，只要本机没有 3307 的 MySQL，P3 的出入库 / 库存 / 预警就连不上库
-> （P3 纯 JdbcTemplate，没有内存回退，连不上即功能全挂）。P5 的 `grainshield.p5.jdbc-*` 仍指
-> `3306 / root / root`，和 P3 的 3307 空密码也对不上。合并前请由整合人统一：
-> ① 数据源改回 `3306` + 统一账号密码（与 P5 对齐）；② 更稳妥的做法是照 P1 / P5 的写法给 P3 也加
-> `storage=memory|jdbc` 开关、默认 `memory`，没装 MySQL 的人照样能演示全链路。
+> ✅ **P3 已合并 main（2026-12-01 09:05，PR #2 / `dd4a1b3`）**：阮宇翔在 `6cf258a` 已移除
+> `spring.datasource` 的 `localhost:3307` 免密码与本机绝对路径，改为
+> `grainshield.p3.storage=memory|jdbc` 开关、默认 `memory`，并补了
+> `InMemoryInventoryRepository` / `JdbcInventoryRepository`；`application.yml` 冲突在 `9a65b1c`
+> 融合两边注释后解决。Hikari 启动失败风险已消除，没装 MySQL 的人 clone 下来照样能跑全链路，
+> `p3.jdbc-*` 与 `p5.jdbc-*` 均为 `3306 / root / root`。**合并后仍剩两件事**：
+> ① 重跑 TC-19：基线 4050 → 页面入库 100 吨变 4150 → 玉米补货到 150 吨预警归零，
+>    走「页面操作 + 两个接口同时核对」的完整链路（王润泽当前是直接改库验证的，未走页面）；
+> ② 补 `InventoryServiceTest`：P3 是 6 个包里唯一没有单测文件的，照 `p1/` 样板补几条。
 
 ---
 
@@ -82,7 +86,7 @@ mysql -u root -p grain_shield < db/demo_data.sql
 
 ```
 grain-shield/
-├── openapi.yaml                  # 契约 v1.0：33 个接口操作，唯一事实源
+├── openapi.yaml                  # 契约 v1.1：33 个接口操作，唯一事实源
 ├── README.md
 ├── docs/
 │   ├── 一期范围清单.md           # 必做 5 项 + 加分 2 项 + 二期不做
@@ -90,7 +94,9 @@ grain-shield/
 │   ├── 分支TODO与PR模板.md
 │   ├── 全链路演示脚本.md         # 截图与录屏的采集顺序
 │   ├── P1_设计说明.md  /  P1_高兴任务_操作卡.md
-│   └── P5_设计说明.md  /  P5_王润泽任务_操作卡.md
+│   ├── P4_设计说明.md  /  P4_验收操作卡.md
+│   ├── P5_设计说明.md  /  P5_王润泽任务_操作卡.md
+│   └── 一期范围清单 / 分支与合并规范 / 分支TODO与PR模板 / 全链路演示脚本
 ├── db/
 │   ├── schema.sql                # 建表（含 grain_type、inventory.min_quantity）
 │   └── demo_data.sql
@@ -104,9 +110,10 @@ grain-shield/
 │       │       ├── common/        # P6 公共件：Result / 异常 / 拦截 / MockStore
 │       │       ├── controller/    # 5 个 Controller，按功能包分文件
 │       │       ├── p1/            # 登录与权限（已完成，其余包的参考样板）
-│       │       ├── p3/            # 待合并：当前 main 无此目录，见 feat/p3-inout
+│       │       ├── p3/            # 出入库与库存（已合并 main：Service + 3 个 Repository）
+│       │       ├── p4/            # 环境数据与超限告警（Service + 内存/JDBC 双 Repository）
 │       │       └── p5/            # 看板 / 导出 / 备份（已合并 main）
-│       └── test/java/com/grainshield/   # p1 / p5 单元测试
+│       └── test/java/com/grainshield/   # p1 / p4 / p5 单元测试
 ├── web/                          # Vue 3 + Vite
 │   ├── package.json  vite.config.js  index.html
 │   └── src/
@@ -127,18 +134,23 @@ grain-shield/
 | P6 工程底座 | 高兴 | ✅ 已合并 main | 契约 33 接口、9 张表、前后端骨架、README、6 条分支 |
 | P1 登录与权限 | 高兴 | ✅ 已合并 main | `p1/` 8 文件、8 接口、SHA-256 口令、token TTL / 登出 / 踢下线、15 条单测 |
 | P5 看板 / CSV / 备份 | 王润泽 | ✅ 已合并 main（PR #1） | `p5/` 8 文件、聚合 SQL、CSV 导出、备份真实落盘、11 条单测、6 张截图 |
-| P3 出入库 / 库存 / 预警 | 阮宇翔 | ⚠️ **代码完成，待提 PR** | `848d232` 仍在 `feat/p3-inout`：`p3/` 2 文件、3 个 Vue 页面、17 项自测、TC-24 重启落库一致 |
+| P3 出入库 / 库存 / 预警 | 阮宇翔 | ✅ 已合并 main（PR #2） | `6cf258a` + `9a65b1c`（12-01 09:04）：`p3/` 4 文件、3 个 Vue 页面、17 项自测、TC-24 重启落库一致；`p3.storage=memory|jdbc` 开关、已移除 3307 本机配置；**暂无单测文件** |
 | P2 粮仓台账 + 品种 | 范曦蓓 | ⬜ 未开工 | 分支停在骨架提交 |
-| P4 环境数据 + 超限告警 | 柳萤 | ⬜ 未开工 | 分支停在骨架提交 |
-| 整合与统稿 | 陈硕 | ⬜ 未开工 | PR review、合并 main、报告统稿、验收证据汇总 |
+| P4 环境数据 + 超限告警 | 柳萤 | ✅ 已合并 main（`04ae0c9`） | `p4/` 6 类 + 内存/JDBC 双实现、957 行页面、12 条单测、8 项接口实测；阈值 26/65 四处统一；`BatchResult` 已补登记；改造记录见 `docs/P4_设计说明.md` |
+| 整合与统稿 | 陈硕 | ⬜ 统稿未开工 | PR #1 / #2 已由 owner 高兴合并，P4 由 owner 直接快进合并（`04ae0c9`）；PR review、报告统稿、验收证据汇总待接手 |
 
 **验证结果（标明来源，未实测的不算已验证）**
 
-- 单元测试：P1 `AuthServiceTest` 15 条、P5 `DashboardServiceTest` 11 条；P1 已在本机 `mvn -o test` 复跑 **15/15 通过**
-- 接口回归：骨架阶段 **25/25 通过**（P1 16 项 + 其余 5 块 9 项）；P3 的 17 项为组员分支自测
+- 单元测试：P1 `AuthServiceTest` 15 条 + P4 `EnvDataServiceTest` 12 条 + P5 `DashboardServiceTest` 11 条 = **38/38 全绿**（本机 `mvn -o test` 复跑通过）
+- 合并后可运行性：PR #2 合入后本机 `mvn -o test` 全绿（P3 代码编译通过）、`npm run build` 成功；P4 合并后（`04ae0c9`，main）本机复跑 **38/38 全绿**、`npm run build` 2.68s 成功（9 页面）、后端 **2.07 秒启动、无 datasource 报错**
+- 接口回归：骨架阶段 **25/25 通过**（P1 16 项 + 其余 5 块 9 项）；P3 的 17 项为组员本机自测，合并后未在统一环境复跑
+- P4 接口实测（本机真实请求，**8/8 通过**）：未登录 401、20 条预置数据、录入、批量部分成功（`success_count=1 / failed_count=1` + 失败明细）、告警 3 条（26/65）、自定义阈值、日期区间、错误 400；见 `docs/P4_验收操作卡.md`
+- P5 实测（王润泽本机 MySQL 8.0.29 自测，未在统一环境复现）：jdbc 模式备份落盘 **10,267 字节**；
+  导入临时库后 **9 张表全部重建可恢复**；keeper 登录执行手动备份被 **403** 拦截；CSV 带 BOM、4 个品种正确导出；
+  看板聚合动态：基线 4050 → 入库 100 吨变 4150 → 玉米补货到 150 吨后库存预警归零（TC-19 未走页面链路，P3 已合并，待重跑）
 - 界面截图：`screenshots/` **6 张**（登录 / 粮仓台账 / 出入库与库存 / 环境数据 / 首页看板 / keeper 越权 403）
-- 持久化：TC-24「重启后端后库存 / 单据 / 预警数据一致」是**阮宇翔在其本机 3307 MySQL 上的自测结论**，尚未在统一环境复现
-- **未验证**：`auth.storage=jdbc`、`p5.storage=jdbc` 的落库路径本机无 MySQL，不能写进报告的「已验证」
+- 持久化：TC-24「重启后端后库存 / 单据 / 预警数据一致」是**阮宇翔在其本机 MySQL 实例上的自测结论**，尚未在统一环境复现
+- **未验证**：`auth.storage=jdbc`、`p3.storage=jdbc`、`p4.storage=jdbc`、`p5.storage=jdbc` 的落库路径本机无 MySQL，不能写进报告的「已验证」
 
 ---
 
@@ -149,8 +161,8 @@ grain-shield/
 | **高兴**（底座已交付）/ **陈硕**（整合接手） | P6 底座 + 整合 | `openapi.yaml`、`README.md`、`docs/`、`common/**`、`web/src/api/`、`router/`、`layouts/`、`styles.css` | 各功能包 Controller / 页面 |
 | 高兴 | P1 登录与权限 | `AuthController.java`、`common/AuthInterceptor.java`、`sys_user`/`sys_role` 表、`views/Login.vue`、`views/System.vue` 用户部分 | 别人的表和接口 |
 | 范曦蓓 | P2 粮仓台账 + 品种 | `GranaryController.java`、`granary`/`grain_type` 表、`views/Granary.vue`、`views/GrainType.vue` | 同上 |
-| 阮宇翔 | P3 出入库 / 库存 / 预警 | `InboundController.java`、`inbound`/`outbound`/`inventory` 表、`views/Inbound.vue`、`Outbound.vue`、`Inventory.vue` | 同上 |
-| 柳萤 | P4 环境数据 + 超限告警 | `EnvDataController.java`、`env_data` 表、`views/EnvData.vue` | 同上 |
+| 阮宇翔 | P3 出入库 / 库存 / 预警 | `p3/` 4 文件、`InboundController.java`、`inbound`/`outbound`/`inventory` 表、`views/Inbound.vue`、`Outbound.vue`、`Inventory.vue` | 同上 |
+| 柳萤 | P4 环境数据 + 超限告警 | `p4/` 5 类、`EnvDataController.java`、`env_data` 表、`views/EnvData.vue`、`docs/P4_*` | 同上 |
 | 王润泽 | P5 看板 / 导出 / 备份 | `DashboardController.java`、`backup_log` 表、`views/Dashboard.vue`、`System.vue` 备份部分、`screenshots/` | 同上 |
 
 **每人一条独立分支，只提 PR，不直接 push main。main 由整合人陈硕合并（仓库 owner 高兴需在保护规则里放行）。**
@@ -165,7 +177,7 @@ feat/p6-base            陈硕（整合与统稿；骨架/契约/公共件已由
 feat/p1-auth            高兴
 feat/p2-granary         范曦蓓
 feat/p3-inout           阮宇翔
-feat/p4-env             柳萤
+feat/p4-env             柳萤（已合并 main）
 feat/p5-dashboard       王润泽
 ```
 
@@ -180,7 +192,7 @@ git push -u origin feat/p2-granary
 ```
 
 合并顺序是**接口依赖**，不是排班：`p6 → p1 → p2 → p3/p4/p5 并行 → 整合`
-（目前 p6 / p1 / p5 已完成，p3 待提 PR，p2 / p4 未开工）。
+（目前 p6 / p1 / p3 / p4 / p5 已合并 main，只剩 p2 未开工）。
 被别人的接口卡住时，按 `openapi.yaml` 的字段用 mock 数据先跑，不要干等、不要自己编字段名。
 
 ---
@@ -202,9 +214,9 @@ git push -u origin feat/p2-granary
 - 33 个接口全部可用：登录权限、粮仓与品种 CRUD、出入库（含数量无效 / 库存不足拦截）、库存联动、阈值设置与库存预警、环境录入 / 批量导入 / 超限告警、看板汇总、CSV 导出、备份日志
 - 9 个 Vue 页面全部可操作，能跑通全链路并采集截图
 
-**已完成的分层样板：照 `p1/` 包写（P2 / P4 直接参考）**
+**已完成的分层样板：照 `p1/` 包写（P2 直接参考）**
 
-P1 / P3 / P5 已经把「Service + Repository + 内存/JDBC 双实现 + 单测 + 配置开关」跑通了，
+P1 / P3 / P4 / P5 已经把「Service + Repository + 内存/JDBC 双实现 + 配置开关」跑通了（其中 P1 / P4 / P5 还补了单测，P3 待补），
 新功能包不要再从 `MockStore` 起步，照这个结构复制即可：
 
 ```
@@ -219,10 +231,10 @@ Controller 只做参数转发、不改字段名，路径与 `openapi.yaml` 保�
 
 **各组员剩余工作（文件里标了 `TODO(Px-姓名)`）**
 
-- P2 / P4：按上面的样板把 `MockStore` 调用换成自己的 Service + Repository，接 `db/schema.sql` 里对应的表
+- P2：按上面的样板把 `MockStore` 调用换成自己的 Service + Repository，接 `db/schema.sql` 里对应的表（P4 已按此完成，见 `p4/`）
 - 补自己那块的单元测试 / 测试记录，写进 Excel「测试用例」
 - 每块交一份不超过半页的《模块实现说明》给整合人陈硕统稿
-- 已完成的加分项：P1 口令 SHA-256 哈希、P3 事务防超卖、P5 备份真实落盘与 CSV 导出；图表美化有余力再做
+- 已完成的加分项：P1 口令 SHA-256 哈希、P3 事务防超卖、P4 温湿度超限告警、P5 备份真实落盘与 CSV 导出；图表美化有余力再做
 
 **范围外，一律不做**：气象 API、交通路网、IoT 传感器、车载 GPS、供应链网络风险预警、GIS、韧性评估、智能调度、Redis、灰度升级、增量备份。这些只写进报告的「二期愿景」。
 注意区分：老师要的**「库存预警」= 库存低于阈值**，与二期愿景的「供应链网络风险预警」是两回事，文档中不要混写。
@@ -233,8 +245,10 @@ Controller 只做参数转发、不改字段名，路径与 `openapi.yaml` 保�
 
 - [ ] 全链路跑通：登录 → 建粮仓 → 建品种 → 入库 → 库存增加 → 出库至低于阈值触发预警 → 补货达到阈值预警解除 → 环境录入 → 超限告警 → 首页看板 → 导出 CSV
 - [x] `screenshots/` 6 张真实界面截图（登录 / 台账 / 出入库 / 环境 / 看板 / 越权 403），按 `docs/全链路演示脚本.md` 采集
-- [ ] P3 提 PR 并合并；合并前统一 `spring.datasource` 端口密码与 `p5.jdbc-*` 配置
-- [ ] P2 粮仓台账 + 品种、P4 环境数据 + 超限告警完成并合并
+- [x] P3 已合并 main（PR #2）；`application.yml` 冲突已在 `9a65b1c` 解决，`p3.jdbc-*` 与 `p5.jdbc-*` 均为 `3306 / root / root`
+- [ ] P3 合并后重跑 TC-19（走页面链路），并补 `InventoryServiceTest`
+- [ ] P2 粮仓台账 + 品种完成并合并（**P4 已合并 main，`p4/` 可直接当样板**）
+- [ ] P4 合并后待办：采集 P4 页面截图、把 `p4.storage=jdbc` 落库路径在装了 MySQL 的机器上实测、回填 Excel 用例
 - [ ] Excel「测试用例」26 条有实际执行结果，「追踪矩阵」12 条已填
 - [ ] 报告里「尚未完成编码」「未经代码验证」「按课程演示场景估算」等过期措辞已回改
 - [ ] 全篇系统名、Vue 3、Spring Cloud、章节编号、图号统一

@@ -124,7 +124,9 @@ public class InMemoryGranaryRepository implements GranaryRepository {
         g.setName(asString(row.get("name")));
         g.setAddress(asString(row.get("address")));
         g.setCapacity(asDecimal(row.get("capacity")));
-        g.setKeeperId(asLong(row.get("keeper_id")));
+        // MockStore 对空缺的 keeper_id 会落 0；JDBC 实现是 NULL，这里归一成 null 保持一致
+        Long keeperId = asLong(row.get("keeper_id"));
+        g.setKeeperId(keeperId == null || keeperId == 0L ? null : keeperId);
         g.setCreatedAt(asString(row.get("created_at")));
         return g;
     }

@@ -15,20 +15,25 @@
         <div class="field"><label>品种 *</label>
           <select v-model="form.grain_type"><option v-for="t in types" :key="t.id" :value="t.grain_type_name">{{ t.grain_type_name }}</option></select>
         </div>
-        <div class="field"><label>数量（吨）*</label><input v-model.number="form.quantity" type="number" step="0.01" /></div>
+        <div class="field"><label>数量（吨）*</label><input v-model.number="form.quantity" type="number" step="0.01" min="0.01" /></div>
         <button class="primary" @click="submit">提交入库</button>
       </div>
-      <div class="note" style="margin-top:12px">数量 ≤ 0 会被后端拦截（测试场景 TC-10）；补货达到阈值后库存预警自动解除（TC-23）。</div>
+      <div class="note" style="margin-top:12px">
+        当前库存：<b>{{ stockText }}</b> 吨（按粮仓 + 品种自动查询，提交后即时刷新）
+        · 数量 ≤ 0 会被后端拦截（TC-10）；补货达到阈值后库存预警自动解除（TC-23）。
+      </div>
     </div>
 
     <div class="card">
       <div class="form-row" style="margin-bottom:12px">
         <div class="field"><label>按粮仓筛选</label>
-          <select v-model.number="q.granary_id" @change="load"><option :value="0">全部</option><option v-for="g in granaries" :key="g.id" :value="g.id">{{ g.name }}</option></select>
+          <select v-model.number="q.granary_id" @change="load"><option value="">全部</option><option v-for="g in granaries" :key="g.id" :value="g.id">{{ g.name }}</option></select>
         </div>
         <div class="field"><label>按品种筛选</label>
           <select v-model="q.grain_type" @change="load"><option value="">全部</option><option v-for="t in types" :key="t.id" :value="t.grain_type_name">{{ t.grain_type_name }}</option></select>
         </div>
+        <div class="field"><label>起始日期</label><input v-model="q.start_date" type="date" @change="load" /></div>
+        <div class="field"><label>结束日期</label><input v-model="q.end_date" type="date" @change="load" /></div>
         <button @click="load">刷新</button>
       </div>
       <table>
@@ -47,14 +52,15 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { api } from '../api/index.js'
 
 const granaries = ref([])
 const types = ref([])
 const list = ref([])
+const stockText = ref('—')
 const form = reactive({ granary_id: 1, grain_type: '稻谷', quantity: 100 })
-const q = reactive({ granary_id: 0, grain_type: '' })
+const q = reactive({ granary_id: '', grain_type: '', start_date: '', end_date: '' })
 const err = ref('')
 const ok = ref('')
 
@@ -62,6 +68,19 @@ function granaryName(id) {
   const g = granaries.value.find(x => x.id === id)
   return g ? g.name : id
 }
+
+async function refreshStock() {
+  if (!form.granary_id || !form.grain_type) { stockText.value = '—'; return }
+  try {
+    const rows = await api.get('/inventory/' + form.granary_id)
+    const row = rows.find(x => x.grain_type === form.grain_type)
+    stockText.value = row ? row.quantity : '0（尚无库存记录）'
+  } catch (e) {
+    stockText.value = '查询失败'
+  }
+}
+watch([() => form.granary_id, () => form.grain_type], refreshStock)
+
 async function loadBase() {
   granaries.value = await api.get('/granaries')
   types.value = await api.get('/grain-types')
@@ -71,11 +90,18 @@ async function load() {
 }
 async function submit() {
   err.value = ''; ok.value = ''
+  if (!form.granary_id) { err.value = '请选择粮仓'; return }
+  if (!form.grain_type) { err.value = '请选择品种'; return }
+  if (!(Number(form.quantity) > 0)) { err.value = '入库数量必须大于 0'; return }
   try {
     const o = await api.post('/inbound', form)
-    ok.value = '入库成功，单据号 ' + o.order_no + '，库存已自动增加'
+    await refreshStock()
+    ok.value = '入库成功，单据号 ' + o.order_no + '，当前库存 ' + stockText.value + ' 吨'
     await load()
   } catch (e) { err.value = e.message }
 }
-onMounted(async () => { try { await loadBase(); await load() } catch (e) { err.value = e.message } })
+onMounted(async () => {
+  try { await loadBase(); await refreshStock(); await load() }
+  catch (e) { err.value = e.message }
+})
 </script>

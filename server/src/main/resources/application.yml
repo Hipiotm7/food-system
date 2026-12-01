@@ -14,21 +14,20 @@ spring:
     time-zone: GMT+8
     default-property-inclusion: non_null
 
-# ============================================================
-# 骨架阶段刻意不连 MySQL：mvn spring-boot:run 必定能启动。
-# 各功能包负责人接真实数据库时，先在 pom.xml 补依赖，再放开下面：
-#   datasource:
-#     driver-class-name: com.mysql.cj.jdbc.Driver
-#     url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
-#     username: root
-#     password: root
+# 注意：本项目各功能包用「原生 JDBC + 独立连接参数」按开关接库，
+# 不配置 spring.datasource —— 这样没装 MySQL 的电脑 clone 下来
+# 直接 mvn spring-boot:run 就能启动演示，不会因为连不上库而失败。
+# pom.xml 已含 mysql-connector-j，不需要再补依赖。
+# 本机端口 / 密码差异写进 application-local.yml（已被 .gitignore 忽略，
+# 不会提交），或在启动命令里显式传参；禁止把本机配置直接提交进 main。
 # 建表脚本见 db/schema.sql，演示数据见 db/demo_data.sql
-# ============================================================
 
 grainshield:
   # 温湿度超限告警阈值（加分功能 G-01）
-  temperature-max: 35.0
-  humidity-max: 80.0
+  # 与 openapi.yaml /api/env-data/alarms 的 temp_limit / humidity_limit 默认值一致；
+  # MockStore、P4 Service/Controller、前端页面四处同名同值，禁止再写死数字。
+  temperature-max: 26.0
+  humidity-max: 65.0
 
   # ===== P1 登录与权限 · 高兴 =====
   auth:
@@ -37,7 +36,7 @@ grainshield:
     storage: memory
     # token 有效期（分钟），过期后需重新登录
     token-ttl-minutes: 120
-    # 仅 storage=jdbc 时生效
+    # 仅 storage=jdbc 时生效；端口/账号按本机 MySQL 改，默认 3306
     jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     jdbc-username: root
     jdbc-password: root
@@ -47,7 +46,28 @@ grainshield:
     # memory = 内存实现（默认，读写 MockStore，没装 MySQL 也能演示全链路）
     # jdbc   = MySQL 实现（先导 db/schema.sql → db/demo_data.sql，重启后数据仍在）
     storage: memory
-    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    # 仅 storage=jdbc 时生效；按自己的 MySQL 端口/账号密码修改
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    jdbc-username: root
+    jdbc-password: root
+
+  # ===== P3 出入库与库存 · 阮宇翔 =====
+  p3:
+    # memory = 内存演示数据（默认，零依赖，clone 即可跑全链路）
+    # jdbc   = MySQL 真库（需先导 db/schema.sql + db/demo_data.sql，重启后数据仍在）
+    storage: memory
+    # 仅 storage=jdbc 时生效；按自己的 MySQL 端口/账号密码修改
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    jdbc-username: root
+    jdbc-password: root
+
+  # ===== P4 环境数据 + 超限告警 · 柳萤 =====
+  p4:
+    # memory = 内存演示数据（默认，零依赖，clone 即可跑录入/查询/批量/告警）
+    # jdbc   = MySQL 真库（需先导 db/schema.sql + db/demo_data.sql，重启后数据仍在）
+    storage: memory
+    # 仅 storage=jdbc 时生效；按自己的 MySQL 端口/账号密码修改
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
     jdbc-username: root
     jdbc-password: root
 
