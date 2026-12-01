@@ -21,3 +21,6 @@ Thumbs.db
 backup/
 backups/
 *.sql.bak
+
+# 本机环境配置（端口 / 密码 / 绝对路径不进仓库）
+server/src/main/resources/application-local.yml

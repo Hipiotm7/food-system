@@ -64,17 +64,22 @@ mysql -u root -p grain_shield < db/demo_data.sql
 
 | 配置 | 作用 | 当前默认 |
 |---|---|---|
-| `spring.datasource.*` | P3 出入库 / 库存（JdbcTemplate + `@Transactional`） | 已放开，需有可用 MySQL |
+| `spring.datasource.*` | 不再使用 | main 与 P3 分支**均不配置**；各功能包用各自的 `jdbc-*` 独立参数按 storage 开关接库，避免 Hikari 启动即取连接把整个后端拖挂 |
 | `grainshield.auth.storage` | P1 账号与会话 | `memory` / 改 `jdbc` 走 `sys_user` 表 |
+| `grainshield.p3.storage` | P3 出入库与库存 | `memory`（默认）/ 改 `jdbc` 走 `inventory` 等表；**仅 `feat/p3-inout` 分支已提供，待合并** |
 | `grainshield.p5.storage` | P5 看板聚合 SQL 与备份 | `memory` / 改 `jdbc` 走聚合查询 |
 
-> ⚠️ **合并 P3 前必看**：`feat/p3-inout` 把数据源写成 `localhost:3307` 免密码。`localhost` 指
-> 「运行后端的那台电脑自己」——阮宇翔本机装了 3307 免密码 MySQL 所以能跑；**别人 clone 下来，
-> localhost 仍指向自己的电脑**，只要本机没有 3307 的 MySQL，P3 的出入库 / 库存 / 预警就连不上库
-> （P3 纯 JdbcTemplate，没有内存回退，连不上即功能全挂）。P5 的 `grainshield.p5.jdbc-*` 仍指
-> `3306 / root / root`，和 P3 的 3307 空密码也对不上。合并前请由整合人统一：
-> ① 数据源改回 `3306` + 统一账号密码（与 P5 对齐）；② 更稳妥的做法是照 P1 / P5 的写法给 P3 也加
-> `storage=memory|jdbc` 开关、默认 `memory`，没装 MySQL 的人照样能演示全链路。
+> ✅ **P3 配置已整改（2026-12-01 08:48，`6cf258a`）**：阮宇翔已移除 `spring.datasource` 的
+> `localhost:3307` 免密码与本机绝对路径，改为 `grainshield.p3.storage=memory|jdbc` 开关、默认
+> `memory`，并补了 `InMemoryInventoryRepository`；没装 MySQL 的人 clone 下来照样能跑全链路。
+> 之前的 Hikari 启动失败风险已消除。**合并前仍有三件事**：
+> ① 该分支基于 `35d4ea4`，落后 main 一个提交（`f266893`），且两边都改过 `application.yml`
+>    —— 让阮宇翔先 `git pull origin main` 解决冲突（保留 main 的新注释块 + 自己新增的 `p3:` 段），
+>    或由整合人陈硕合并时处理；
+> ② 核对 `grainshield.p3.jdbc-*` 与 `p5.jdbc-*` 一致（都是 `3306 / root / root`，本机差异走
+>    `application-local.yml`，不进仓库）；
+> ③ 合并后重跑 TC-19：基线 4050 → 页面入库 100 吨变 4150 → 玉米补货到 150 吨预警归零，
+>    走「页面操作 + 两个接口同时核对」的完整链路（王润泽当前是直接改库验证的，未走页面）。
 
 ---
 
@@ -82,7 +87,7 @@ mysql -u root -p grain_shield < db/demo_data.sql
 
 ```
 grain-shield/
-├── openapi.yaml                  # 契约 v1.0：33 个接口操作，唯一事实源
+├── openapi.yaml                  # 契约 v1.1：33 个接口操作，唯一事实源
 ├── README.md
 ├── docs/
 │   ├── 一期范围清单.md           # 必做 5 项 + 加分 2 项 + 二期不做
@@ -127,18 +132,21 @@ grain-shield/
 | P6 工程底座 | 高兴 | ✅ 已合并 main | 契约 33 接口、9 张表、前后端骨架、README、6 条分支 |
 | P1 登录与权限 | 高兴 | ✅ 已合并 main | `p1/` 8 文件、8 接口、SHA-256 口令、token TTL / 登出 / 踢下线、15 条单测 |
 | P5 看板 / CSV / 备份 | 王润泽 | ✅ 已合并 main（PR #1） | `p5/` 8 文件、聚合 SQL、CSV 导出、备份真实落盘、11 条单测、6 张截图 |
-| P3 出入库 / 库存 / 预警 | 阮宇翔 | ⚠️ **代码完成，待提 PR** | `848d232` 仍在 `feat/p3-inout`：`p3/` 2 文件、3 个 Vue 页面、17 项自测、TC-24 重启落库一致 |
+| P3 出入库 / 库存 / 预警 | 阮宇翔 | ⚠️ **代码 + 配置整改完成，待提 PR** | `848d232` + `6cf258a`（12-01 08:48）：`p3/` 4 文件、3 个 Vue 页面、17 项自测、TC-24 重启落库一致；已加 `p3.storage=memory|jdbc` 开关并移除 3307 本机配置 |
 | P2 粮仓台账 + 品种 | 范曦蓓 | ⬜ 未开工 | 分支停在骨架提交 |
 | P4 环境数据 + 超限告警 | 柳萤 | ⬜ 未开工 | 分支停在骨架提交 |
 | 整合与统稿 | 陈硕 | ⬜ 未开工 | PR review、合并 main、报告统稿、验收证据汇总 |
 
 **验证结果（标明来源，未实测的不算已验证）**
 
-- 单元测试：P1 `AuthServiceTest` 15 条、P5 `DashboardServiceTest` 11 条；P1 已在本机 `mvn -o test` 复跑 **15/15 通过**
+- 单元测试：P1 `AuthServiceTest` 15 条 + P5 `DashboardServiceTest` 11 条 = **26/26 全绿**（本机 `mvn -o test` 复跑通过）
 - 接口回归：骨架阶段 **25/25 通过**（P1 16 项 + 其余 5 块 9 项）；P3 的 17 项为组员分支自测
+- P5 实测（王润泽本机 MySQL 8.0.29 自测，未在统一环境复现）：jdbc 模式备份落盘 **10,267 字节**；
+  导入临时库后 **9 张表全部重建可恢复**；keeper 登录执行手动备份被 **403** 拦截；CSV 带 BOM、4 个品种正确导出；
+  看板聚合动态：基线 4050 → 入库 100 吨变 4150 → 玉米补货到 150 吨后库存预警归零（TC-19 未走页面链路，P3 合并后重跑）
 - 界面截图：`screenshots/` **6 张**（登录 / 粮仓台账 / 出入库与库存 / 环境数据 / 首页看板 / keeper 越权 403）
-- 持久化：TC-24「重启后端后库存 / 单据 / 预警数据一致」是**阮宇翔在其本机 3307 MySQL 上的自测结论**，尚未在统一环境复现
-- **未验证**：`auth.storage=jdbc`、`p5.storage=jdbc` 的落库路径本机无 MySQL，不能写进报告的「已验证」
+- 持久化：TC-24「重启后端后库存 / 单据 / 预警数据一致」是**阮宇翔在其本机 MySQL 实例上的自测结论**，尚未在统一环境复现
+- **未验证**：`auth.storage=jdbc`、`p3.storage=jdbc`、`p5.storage=jdbc` 的落库路径本机无 MySQL，不能写进报告的「已验证」
 
 ---
 
@@ -233,7 +241,7 @@ Controller 只做参数转发、不改字段名，路径与 `openapi.yaml` 保�
 
 - [ ] 全链路跑通：登录 → 建粮仓 → 建品种 → 入库 → 库存增加 → 出库至低于阈值触发预警 → 补货达到阈值预警解除 → 环境录入 → 超限告警 → 首页看板 → 导出 CSV
 - [x] `screenshots/` 6 张真实界面截图（登录 / 台账 / 出入库 / 环境 / 看板 / 越权 403），按 `docs/全链路演示脚本.md` 采集
-- [ ] P3 提 PR 并合并；合并前统一 `spring.datasource` 端口密码与 `p5.jdbc-*` 配置
+- [ ] P3 提 PR 并合并；合并前先 `git pull origin main` 解决 `application.yml` 冲突、核对 `p3.jdbc-*` 与 `p5.jdbc-*` 一致，合并后重跑 TC-19
 - [ ] P2 粮仓台账 + 品种、P4 环境数据 + 超限告警完成并合并
 - [ ] Excel「测试用例」26 条有实际执行结果，「追踪矩阵」12 条已填
 - [ ] 报告里「尚未完成编码」「未经代码验证」「按课程演示场景估算」等过期措辞已回改

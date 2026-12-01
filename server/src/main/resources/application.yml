@@ -17,6 +17,10 @@ spring:
 # 注意：本项目各功能包用「原生 JDBC + 独立连接参数」按开关接库，
 # 不配置 spring.datasource —— 这样没装 MySQL 的电脑 clone 下来
 # 直接 mvn spring-boot:run 就能启动演示，不会因为连不上库而失败。
+# pom.xml 已含 mysql-connector-j，不需要再补依赖。
+# 本机端口 / 密码差异写进 application-local.yml（已被 .gitignore 忽略，
+# 不会提交），或在启动命令里显式传参；禁止把本机配置直接提交进 main。
+# 建表脚本见 db/schema.sql，演示数据见 db/demo_data.sql
 
 grainshield:
   # 温湿度超限告警阈值（加分功能 G-01）
