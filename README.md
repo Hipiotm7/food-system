@@ -67,7 +67,7 @@ mysql -u root -p grain_shield < db/demo_data.sql
 | `spring.datasource.*` | 不再使用 | main 上**不配置**（含 P3 / P4）；各功能包用各自的 `jdbc-*` 独立参数按 storage 开关接库，避免 Hikari 启动即取连接把整个后端拖挂 |
 | `grainshield.auth.storage` | P1 账号与会话 | `memory` / 改 `jdbc` 走 `sys_user` 表 |
 | `grainshield.p3.storage` | P3 出入库与库存 | `memory`（默认）/ 改 `jdbc` 走 `inventory` 等表；已随 PR #2 合入 main |
-| `grainshield.p4.storage` | P4 环境数据与超限告警 | `memory`（默认）/ 改 `jdbc` 走 `env_data` 表；`feat/p4-env` 已提供，待 PR 合并 |
+| `grainshield.p4.storage` | P4 环境数据与超限告警 | `memory`（默认）/ 改 `jdbc` 走 `env_data` 表；已合并 main |
 | `grainshield.p5.storage` | P5 看板聚合 SQL 与备份 | `memory` / 改 `jdbc` 走聚合查询 |
 
 > ✅ **P3 已合并 main（2026-12-01 09:05，PR #2 / `dd4a1b3`）**：阮宇翔在 `6cf258a` 已移除
@@ -111,7 +111,7 @@ grain-shield/
 │       │       ├── controller/    # 5 个 Controller，按功能包分文件
 │       │       ├── p1/            # 登录与权限（已完成，其余包的参考样板）
 │       │       ├── p3/            # 出入库与库存（已合并 main：Service + 3 个 Repository）
-│       │       ├── p4/            # 环境数据与超限告警（feat/p4-env：Service + 双 Repository）
+│       │       ├── p4/            # 环境数据与超限告警（Service + 内存/JDBC 双 Repository）
 │       │       └── p5/            # 看板 / 导出 / 备份（已合并 main）
 │       └── test/java/com/grainshield/   # p1 / p4 / p5 单元测试
 ├── web/                          # Vue 3 + Vite
@@ -136,13 +136,13 @@ grain-shield/
 | P5 看板 / CSV / 备份 | 王润泽 | ✅ 已合并 main（PR #1） | `p5/` 8 文件、聚合 SQL、CSV 导出、备份真实落盘、11 条单测、6 张截图 |
 | P3 出入库 / 库存 / 预警 | 阮宇翔 | ✅ 已合并 main（PR #2） | `6cf258a` + `9a65b1c`（12-01 09:04）：`p3/` 4 文件、3 个 Vue 页面、17 项自测、TC-24 重启落库一致；`p3.storage=memory|jdbc` 开关、已移除 3307 本机配置；**暂无单测文件** |
 | P2 粮仓台账 + 品种 | 范曦蓓 | ⬜ 未开工 | 分支停在骨架提交 |
-| P4 环境数据 + 超限告警 | 柳萤 | ⚠️ **代码完成，待 PR 合并**（`feat/p4-env`） | `p4/` 5 类 + 内存/JDBC 双实现、957 行页面、12 条单测、8 项接口实测；阈值 26/65 四处统一；`BatchResult` 已补登记 |
-| 整合与统稿 | 陈硕 | ⬜ 统稿未开工 | PR #1 / #2 已由 owner 高兴合并；PR review、报告统稿、验收证据汇总待接手 |
+| P4 环境数据 + 超限告警 | 柳萤 | ✅ 已合并 main（`04ae0c9`） | `p4/` 6 类 + 内存/JDBC 双实现、957 行页面、12 条单测、8 项接口实测；阈值 26/65 四处统一；`BatchResult` 已补登记；改造记录见 `docs/P4_设计说明.md` |
+| 整合与统稿 | 陈硕 | ⬜ 统稿未开工 | PR #1 / #2 已由 owner 高兴合并，P4 由 owner 直接快进合并（`04ae0c9`）；PR review、报告统稿、验收证据汇总待接手 |
 
 **验证结果（标明来源，未实测的不算已验证）**
 
 - 单元测试：P1 `AuthServiceTest` 15 条 + P4 `EnvDataServiceTest` 12 条 + P5 `DashboardServiceTest` 11 条 = **38/38 全绿**（本机 `mvn -o test` 复跑通过）
-- 合并后可运行性：PR #2 合入后本机 `mvn -o test` 全绿（P3 代码编译通过）、`npm run build` 成功；P4 改造后在 `feat/p4-env` 上 **38/38 全绿**、build 成功，后端 **2.07 秒启动、无 datasource 报错**
+- 合并后可运行性：PR #2 合入后本机 `mvn -o test` 全绿（P3 代码编译通过）、`npm run build` 成功；P4 合并后（`04ae0c9`，main）本机复跑 **38/38 全绿**、`npm run build` 2.68s 成功（9 页面）、后端 **2.07 秒启动、无 datasource 报错**
 - 接口回归：骨架阶段 **25/25 通过**（P1 16 项 + 其余 5 块 9 项）；P3 的 17 项为组员本机自测，合并后未在统一环境复跑
 - P4 接口实测（本机真实请求，**8/8 通过**）：未登录 401、20 条预置数据、录入、批量部分成功（`success_count=1 / failed_count=1` + 失败明细）、告警 3 条（26/65）、自定义阈值、日期区间、错误 400；见 `docs/P4_验收操作卡.md`
 - P5 实测（王润泽本机 MySQL 8.0.29 自测，未在统一环境复现）：jdbc 模式备份落盘 **10,267 字节**；
@@ -177,7 +177,7 @@ feat/p6-base            陈硕（整合与统稿；骨架/契约/公共件已由
 feat/p1-auth            高兴
 feat/p2-granary         范曦蓓
 feat/p3-inout           阮宇翔
-feat/p4-env             柳萤
+feat/p4-env             柳萤（已合并 main）
 feat/p5-dashboard       王润泽
 ```
 
@@ -192,7 +192,7 @@ git push -u origin feat/p2-granary
 ```
 
 合并顺序是**接口依赖**，不是排班：`p6 → p1 → p2 → p3/p4/p5 并行 → 整合`
-（目前 p6 / p1 / p3 / p5 已合并 main，p4 代码完成待 PR 合并，p2 未开工）。
+（目前 p6 / p1 / p3 / p4 / p5 已合并 main，只剩 p2 未开工）。
 被别人的接口卡住时，按 `openapi.yaml` 的字段用 mock 数据先跑，不要干等、不要自己编字段名。
 
 ---
@@ -214,7 +214,7 @@ git push -u origin feat/p2-granary
 - 33 个接口全部可用：登录权限、粮仓与品种 CRUD、出入库（含数量无效 / 库存不足拦截）、库存联动、阈值设置与库存预警、环境录入 / 批量导入 / 超限告警、看板汇总、CSV 导出、备份日志
 - 9 个 Vue 页面全部可操作，能跑通全链路并采集截图
 
-**已完成的分层样板：照 `p1/` 包写（P2 / P4 直接参考）**
+**已完成的分层样板：照 `p1/` 包写（P2 直接参考）**
 
 P1 / P3 / P4 / P5 已经把「Service + Repository + 内存/JDBC 双实现 + 配置开关」跑通了（其中 P1 / P4 / P5 还补了单测，P3 待补），
 新功能包不要再从 `MockStore` 起步，照这个结构复制即可：
@@ -247,8 +247,8 @@ Controller 只做参数转发、不改字段名，路径与 `openapi.yaml` 保�
 - [x] `screenshots/` 6 张真实界面截图（登录 / 台账 / 出入库 / 环境 / 看板 / 越权 403），按 `docs/全链路演示脚本.md` 采集
 - [x] P3 已合并 main（PR #2）；`application.yml` 冲突已在 `9a65b1c` 解决，`p3.jdbc-*` 与 `p5.jdbc-*` 均为 `3306 / root / root`
 - [ ] P3 合并后重跑 TC-19（走页面链路），并补 `InventoryServiceTest`
-- [ ] P2 粮仓台账 + 品种完成并合并（**P4 已完成改造，待提 PR**）
-- [ ] P4 提 PR 并合并 main；合并后采集 P4 页面截图、回填 Excel 用例
+- [ ] P2 粮仓台账 + 品种完成并合并（**P4 已合并 main，`p4/` 可直接当样板**）
+- [ ] P4 合并后待办：采集 P4 页面截图、把 `p4.storage=jdbc` 落库路径在装了 MySQL 的机器上实测、回填 Excel 用例
 - [ ] Excel「测试用例」26 条有实际执行结果，「追踪矩阵」12 条已填
 - [ ] 报告里「尚未完成编码」「未经代码验证」「按课程演示场景估算」等过期措辞已回改
 - [ ] 全篇系统名、Vue 3、Spring Cloud、章节编号、图号统一
