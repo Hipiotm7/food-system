@@ -64,23 +64,22 @@ mysql -u root -p grain_shield < db/demo_data.sql
 
 | 配置 | 作用 | 当前默认 |
 |---|---|---|
-| `spring.datasource.*` | P3 出入库 / 库存（JdbcTemplate + `@Transactional`） | main 上**仍注释掉**；P3 分支已放开（3307 免密码，见下方警告） |
+| `spring.datasource.*` | 不再使用 | main 与 P3 分支**均不配置**；各功能包用各自的 `jdbc-*` 独立参数按 storage 开关接库，避免 Hikari 启动即取连接把整个后端拖挂 |
 | `grainshield.auth.storage` | P1 账号与会话 | `memory` / 改 `jdbc` 走 `sys_user` 表 |
+| `grainshield.p3.storage` | P3 出入库与库存 | `memory`（默认）/ 改 `jdbc` 走 `inventory` 等表；**仅 `feat/p3-inout` 分支已提供，待合并** |
 | `grainshield.p5.storage` | P5 看板聚合 SQL 与备份 | `memory` / 改 `jdbc` 走聚合查询 |
 
-> ⚠️ **合并 P3 前必看**：`feat/p3-inout` 把 `spring.datasource` 放开成 `localhost:3307` 免密码，
-> 数据目录与启动命令写死在阮宇翔本机的绝对路径。`localhost` 指「运行后端的那台电脑自己」，
-> 别人 clone 下来指向的还是别人自己的电脑。更严重的是：`spring-boot-starter-jdbc` 的 Hikari
-> 连接池**启动时就取连接**，这段配置原样合进 main 会让**整个后端起不来**——不只是出入库 /
-> 库存 / 预警三个功能，连 P1 登录、P5 看板都会挂；且 P3 纯 JdbcTemplate，没有内存回退。
-> P5 的 `grainshield.p5.jdbc-*` 仍指 `3306 / root / root`，与 P3 的 3307 空密码也对不上。
-> 整改要求（阮宇翔改完再提 PR，整合人陈硕 review）：
-> ① 本机端口 / 密码 / 绝对路径移入 `application-local.yml`（.gitignore 已忽略该文件），
->   `application.yml` 只留占位符，**本机配置一律不进 main**；
-> ② 或者照 P1 / P5 的样板给 P3 加 `grainshield.p3.storage=memory|jdbc` 开关、默认 `memory`，
->   没装 MySQL 的人照样能演示全链路；
-> ③ 合并后必须重跑 TC-19：基线 4050 → 页面入库 100 吨变 4150 → 玉米补货到 150 吨预警归零，
->   要走「页面操作 + 两个接口同时核对」的完整链路（王润泽当前是直接改库验证的，未走页面）。
+> ✅ **P3 配置已整改（2026-12-01 08:48，`6cf258a`）**：阮宇翔已移除 `spring.datasource` 的
+> `localhost:3307` 免密码与本机绝对路径，改为 `grainshield.p3.storage=memory|jdbc` 开关、默认
+> `memory`，并补了 `InMemoryInventoryRepository`；没装 MySQL 的人 clone 下来照样能跑全链路。
+> 之前的 Hikari 启动失败风险已消除。**合并前仍有三件事**：
+> ① 该分支基于 `35d4ea4`，落后 main 一个提交（`f266893`），且两边都改过 `application.yml`
+>    —— 让阮宇翔先 `git pull origin main` 解决冲突（保留 main 的新注释块 + 自己新增的 `p3:` 段），
+>    或由整合人陈硕合并时处理；
+> ② 核对 `grainshield.p3.jdbc-*` 与 `p5.jdbc-*` 一致（都是 `3306 / root / root`，本机差异走
+>    `application-local.yml`，不进仓库）；
+> ③ 合并后重跑 TC-19：基线 4050 → 页面入库 100 吨变 4150 → 玉米补货到 150 吨预警归零，
+>    走「页面操作 + 两个接口同时核对」的完整链路（王润泽当前是直接改库验证的，未走页面）。
 
 ---
 
@@ -133,7 +132,7 @@ grain-shield/
 | P6 工程底座 | 高兴 | ✅ 已合并 main | 契约 33 接口、9 张表、前后端骨架、README、6 条分支 |
 | P1 登录与权限 | 高兴 | ✅ 已合并 main | `p1/` 8 文件、8 接口、SHA-256 口令、token TTL / 登出 / 踢下线、15 条单测 |
 | P5 看板 / CSV / 备份 | 王润泽 | ✅ 已合并 main（PR #1） | `p5/` 8 文件、聚合 SQL、CSV 导出、备份真实落盘、11 条单测、6 张截图 |
-| P3 出入库 / 库存 / 预警 | 阮宇翔 | ⚠️ **代码完成，待提 PR** | `848d232` 仍在 `feat/p3-inout`：`p3/` 2 文件、3 个 Vue 页面、17 项自测、TC-24 重启落库一致 |
+| P3 出入库 / 库存 / 预警 | 阮宇翔 | ⚠️ **代码 + 配置整改完成，待提 PR** | `848d232` + `6cf258a`（12-01 08:48）：`p3/` 4 文件、3 个 Vue 页面、17 项自测、TC-24 重启落库一致；已加 `p3.storage=memory|jdbc` 开关并移除 3307 本机配置 |
 | P2 粮仓台账 + 品种 | 范曦蓓 | ⬜ 未开工 | 分支停在骨架提交 |
 | P4 环境数据 + 超限告警 | 柳萤 | ⬜ 未开工 | 分支停在骨架提交 |
 | 整合与统稿 | 陈硕 | ⬜ 未开工 | PR review、合并 main、报告统稿、验收证据汇总 |
@@ -146,8 +145,8 @@ grain-shield/
   导入临时库后 **9 张表全部重建可恢复**；keeper 登录执行手动备份被 **403** 拦截；CSV 带 BOM、4 个品种正确导出；
   看板聚合动态：基线 4050 → 入库 100 吨变 4150 → 玉米补货到 150 吨后库存预警归零（TC-19 未走页面链路，P3 合并后重跑）
 - 界面截图：`screenshots/` **6 张**（登录 / 粮仓台账 / 出入库与库存 / 环境数据 / 首页看板 / keeper 越权 403）
-- 持久化：TC-24「重启后端后库存 / 单据 / 预警数据一致」是**阮宇翔在其本机 3307 MySQL 上的自测结论**，尚未在统一环境复现
-- **未验证**：`auth.storage=jdbc`、`p5.storage=jdbc` 的落库路径本机无 MySQL，不能写进报告的「已验证」
+- 持久化：TC-24「重启后端后库存 / 单据 / 预警数据一致」是**阮宇翔在其本机 MySQL 实例上的自测结论**，尚未在统一环境复现
+- **未验证**：`auth.storage=jdbc`、`p3.storage=jdbc`、`p5.storage=jdbc` 的落库路径本机无 MySQL，不能写进报告的「已验证」
 
 ---
 
@@ -242,7 +241,7 @@ Controller 只做参数转发、不改字段名，路径与 `openapi.yaml` 保�
 
 - [ ] 全链路跑通：登录 → 建粮仓 → 建品种 → 入库 → 库存增加 → 出库至低于阈值触发预警 → 补货达到阈值预警解除 → 环境录入 → 超限告警 → 首页看板 → 导出 CSV
 - [x] `screenshots/` 6 张真实界面截图（登录 / 台账 / 出入库 / 环境 / 看板 / 越权 403），按 `docs/全链路演示脚本.md` 采集
-- [ ] P3 提 PR 并合并；合并前本机配置（3307 / 密码 / 绝对路径）移入 `application-local.yml` 或加 storage 开关，合并后重跑 TC-19
+- [ ] P3 提 PR 并合并；合并前先 `git pull origin main` 解决 `application.yml` 冲突、核对 `p3.jdbc-*` 与 `p5.jdbc-*` 一致，合并后重跑 TC-19
 - [ ] P2 粮仓台账 + 品种、P4 环境数据 + 超限告警完成并合并
 - [ ] Excel「测试用例」26 条有实际执行结果，「追踪矩阵」12 条已填
 - [ ] 报告里「尚未完成编码」「未经代码验证」「按课程演示场景估算」等过期措辞已回改
