@@ -42,6 +42,15 @@ grainshield:
     jdbc-username: root
     jdbc-password: root
 
+  # ===== P2 粮仓台账 + 品种资料 · 范曦蓓 =====
+  p2:
+    # memory = 内存实现（默认，读写 MockStore，没装 MySQL 也能演示全链路）
+    # jdbc   = MySQL 实现（先导 db/schema.sql → db/demo_data.sql，重启后数据仍在）
+    storage: memory
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    jdbc-username: root
+    jdbc-password: root
+
   # ===== P5 首页看板与备份 · 王润泽 =====
   p5:
     # memory = 内存演示数据（默认，没装 MySQL 也能看板 / 导出 / 备份）
