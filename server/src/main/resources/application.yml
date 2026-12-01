@@ -24,8 +24,10 @@ spring:
 
 grainshield:
   # 温湿度超限告警阈值（加分功能 G-01）
-  temperature-max: 35.0
-  humidity-max: 80.0
+  # 与 openapi.yaml /api/env-data/alarms 的 temp_limit / humidity_limit 默认值一致；
+  # MockStore、P4 Service/Controller、前端页面四处同名同值，禁止再写死数字。
+  temperature-max: 26.0
+  humidity-max: 65.0
 
   # ===== P1 登录与权限 · 高兴 =====
   auth:
@@ -42,6 +44,16 @@ grainshield:
   # ===== P3 出入库与库存 · 阮宇翔 =====
   p3:
     # memory = 内存演示数据（默认，零依赖，clone 即可跑全链路）
+    # jdbc   = MySQL 真库（需先导 db/schema.sql + db/demo_data.sql，重启后数据仍在）
+    storage: memory
+    # 仅 storage=jdbc 时生效；按自己的 MySQL 端口/账号密码修改
+    jdbc-url: jdbc:mysql://localhost:3306/grain_shield?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    jdbc-username: root
+    jdbc-password: root
+
+  # ===== P4 环境数据 + 超限告警 · 柳萤 =====
+  p4:
+    # memory = 内存演示数据（默认，零依赖，clone 即可跑录入/查询/批量/告警）
     # jdbc   = MySQL 真库（需先导 db/schema.sql + db/demo_data.sql，重启后数据仍在）
     storage: memory
     # 仅 storage=jdbc 时生效；按自己的 MySQL 端口/账号密码修改

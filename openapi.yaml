@@ -5,6 +5,8 @@ info:
   description: |
     基层小型粮仓基础管理系统（一期）接口契约 v1.1：v1.0 由高兴冻结；P5 合入后补登记
     DashboardSummary.env_alarm_count 与 POST /api/backup 的 BackupLog 响应体，契约升至 v1.1。
+    P4 合入后补登记 POST /api/env-data/batch 的 BatchResult 响应体（未改变既有字段语义，版本不变）；
+    temp_limit / humidity_limit 的默认值与 application.yml 的 grainshield.temperature-max / humidity-max 一致。
     后续变更由整合人陈硕统一同步。
     - 全链路统一 snake_case：数据库字段 = 接口 JSON 字段 = 前端表单字段名，禁止在 Java/JS 层改名。
     - 统一返回体 {code, message, data}；code 200 成功，400 参数错误，401 未登录，403 无权限，500 服务异常。
@@ -598,7 +600,7 @@ paths:
   /api/env-data/batch:
     post:
       tags: [P4 环境数据]
-      summary: 批量导入（重复项给出提示）
+      summary: 批量导入（重复项给出提示，单次最多 20 条）
       operationId: batchEnvData
       x-owner: 柳萤
       requestBody:
@@ -615,7 +617,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Result'
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BatchResult'
 
   /api/env-data/alarms:
     get:
@@ -845,6 +852,22 @@ components:
         humidity: { type: number, format: double, description: 湿度（%RH） }
         pest_level: { type: string, enum: [none, low, medium, high], description: 虫害等级 }
         recorded_at: { type: string, format: date-time }
+
+    BatchResult:
+      type: object
+      description: P4 批量导入结果；逐条校验，允许部分成功
+      properties:
+        success_count: { type: integer, description: 成功条数 }
+        failed_count: { type: integer, description: 失败条数 }
+        failed_details:
+          type: array
+          items:
+            type: object
+            properties:
+              index: { type: integer, description: 原始行号，从 1 开始 }
+              granary_id: { type: integer }
+              recorded_at: { type: string }
+              reason: { type: string, description: 失败原因 }
 
     BackupLog:
       type: object
