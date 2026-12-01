@@ -3,12 +3,12 @@ info:
   title: Grain Shield 一期 API 契约
   version: 1.0.0
   description: |
-    基层小型粮仓基础管理系统（一期）接口契约 v1.0，由整合人高兴冻结。
+    基层小型粮仓基础管理系统（一期）接口契约 v1.0，由高兴冻结；后续变更由整合人陈硕统一同步。
     - 全链路统一 snake_case：数据库字段 = 接口 JSON 字段 = 前端表单字段名，禁止在 Java/JS 层改名。
     - 统一返回体 {code, message, data}；code 200 成功，400 参数错误，401 未登录，403 无权限，500 服务异常。
     - 一期不做分页，列表接口返回全量数组。
     - 范围外功能（气象 / 交通 / IoT / GPS / 自动预警 / GIS / 韧性评估 / 智能调度）一律不进本契约。
-    - 修改任何字段必须先找整合人，禁止口头约定。
+    - 修改任何字段必须先找整合人陈硕，禁止口头约定。
 
 servers:
   - url: http://localhost:8080
@@ -659,7 +659,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Result'
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BackupLog'
   /api/backup/logs:
     get:
       tags: [P5 首页看板与备份]
@@ -865,6 +870,9 @@ components:
               humidity: { type: number, format: double }
         backup_count: { type: integer }
         warning_count: { type: integer, description: 当前库存预警条数（看板预警卡片用） }
+        env_alarm_count:
+          type: integer
+          description: 温湿度超限告警条数（加分功能 G-01 的看板卡片）；骨架实现已返回，此处补登记
 
     GrainType:
       type: object

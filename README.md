@@ -1,11 +1,11 @@
 # Grain Shield 一期 · 基层小型粮仓基础管理系统
 
-> 课程设计《信息系统分析与设计》小组作业 · 6 个功能包 · 5 人分领（高兴兼 P6 与 P1）· **高兴负责整合**
-> 本工程是**可运行骨架 + 冻结契约**：不连 MySQL 也能跑通全链路，每人在此之上把 mock 换成真实数据库实现。
+> 课程设计《信息系统分析与设计》小组作业 · 6 个功能包 · 6 人分领 · 组长高兴（已交付 P6 底座与 P1）· **整合人陈硕**
+> 本工程是**可运行骨架 + 冻结契约**：默认走内存实现，不装 MySQL 也能跑通全链路；接真实库的双实现已由 P1 / P3 / P5 落地，可用配置切换。
 
 ---
 
-## 一、现在就启动（高兴先做这一步）
+## 一、现在就启动（每人先做这一步）
 
 ### 后端（二选一）
 
@@ -13,7 +13,7 @@
 `File → Open → 选择 server/pom.xml → 作为项目打开` → 等待依赖下载完 →
 右键 `GrainShieldApplication.java` → `Run`。控制台出现 `Grain Shield backend ready` 即成功。
 
-**方式 B：命令行**（需 Maven 3.6+，本机目前没装）
+**方式 B：命令行**（需 Maven 3.6+）
 
 ```bash
 cd server
@@ -24,8 +24,8 @@ mvn spring-boot:run
 `{"code":401,"message":"未登录或登录已过期","data":null}`。
 **没有 `/api/health` 接口**，别用旧文档里那个地址验证。
 
-> JDK 推荐 **17**（最稳）；JDK 8/11/21 也能用。若用 JDK 25 启动报 `InaccessibleObjectException`，
-> 在 VM options 加 `--add-opens java.base/java.lang=ALL-UNNAMED`。
+> 仓库 `pom.xml` 的编译目标是 `java.version=8`，JDK 8 / 11 / 17 均可；本机用 JDK 25 时若报
+> `InaccessibleObjectException`，在 VM options 加 `--add-opens java.base/java.lang=ALL-UNNAMED`。
 
 ### 前端（Node 18+）
 
@@ -38,7 +38,7 @@ npm run dev
 打开 <http://localhost:5173> → 应看到登录页。Vite 已把 `/api/**` 代理到 8080，
 **不需要配跨域、不需要改 baseURL**。
 
-### 演示账号（与 `common/MockStore.java` 内置数据一致）
+### 演示账号（默认来自 `p1/InMemorySysUserRepository.java`，切 `jdbc` 后来自 `db/demo_data.sql`）
 
 | 账号 | 密码 | 角色 | 能做什么 |
 |---|---|---|---|
@@ -47,8 +47,12 @@ npm run dev
 | `keeper2` | `123456` | keeper 仓管员 | 同上 |
 
 登录后 token 放在 `localStorage.gs_token`，后续请求自动带 `Authorization` 头。
+`common/MockStore.java` 现在只放粮仓 / 品种 / 库存 / 环境等演示数据，**账号数据已搬到 `p1/` 包**。
 
-### 接真实数据库（各组员接手时再做，现在不用）
+### 数据库：默认内存，可切 MySQL
+
+默认 `grainshield.auth.storage=memory`、`grainshield.p5.storage=memory`，**不装 MySQL 也能启动并演示全链路**。
+`pom.xml` 已包含 `mysql-connector-j` 与 `spring-boot-starter-jdbc`，**不要再补依赖**。要接真实库时：
 
 ```bash
 mysql -u root -p -e "CREATE DATABASE grain_shield DEFAULT CHARSET utf8mb4;"
@@ -56,8 +60,18 @@ mysql -u root -p grain_shield < db/schema.sql
 mysql -u root -p grain_shield < db/demo_data.sql
 ```
 
-顺序固定 `schema.sql` → `demo_data.sql`。在 `pom.xml` 补 JDBC/MyBatis + MySQL 驱动依赖，
-再放开 `application.yml` 里的 `spring.datasource` 注释。
+顺序固定 `schema.sql` → `demo_data.sql`。然后在 `application.yml` 里对齐这几处：
+
+| 配置 | 作用 | 当前默认 |
+|---|---|---|
+| `spring.datasource.*` | P3 出入库 / 库存（JdbcTemplate + `@Transactional`） | 已放开，需有可用 MySQL |
+| `grainshield.auth.storage` | P1 账号与会话 | `memory` / 改 `jdbc` 走 `sys_user` 表 |
+| `grainshield.p5.storage` | P5 看板聚合 SQL 与备份 | `memory` / 改 `jdbc` 走聚合查询 |
+
+> ⚠️ **合并 P3 前必看**：`feat/p3-inout` 把数据源写成 `localhost:3307` 免密码，MySQL 数据目录写死在
+> `C:/Users/Lenovo/Desktop/grain-shield-mysql/`，那是作者本机路径；P5 的 `grainshield.p5.jdbc-*`
+> 仍指 `3306 / root / root`。两边端口、密码不一致，且 P3 **没有内存回退**（纯 JdbcTemplate）。
+> 别人 clone 后必须改成自己的地址 / 端口 / 密码，否则启动连不上库。合并前请由整合人统一这几处配置。
 
 ---
 
@@ -70,18 +84,26 @@ grain-shield/
 ├── docs/
 │   ├── 一期范围清单.md           # 必做 5 项 + 加分 2 项 + 二期不做
 │   ├── 分支与合并规范.md
-│   └── 全链路演示脚本.md         # 5 张截图 + 录屏的采集顺序
+│   ├── 分支TODO与PR模板.md
+│   ├── 全链路演示脚本.md         # 截图与录屏的采集顺序
+│   ├── P1_设计说明.md  /  P1_高兴任务_操作卡.md
+│   └── P5_设计说明.md  /  P5_王润泽任务_操作卡.md
 ├── db/
 │   ├── schema.sql                # 建表（含 grain_type、inventory.min_quantity）
 │   └── demo_data.sql
-├── server/                       # Spring Boot 2.7，零数据库依赖即可启动
+├── server/                       # Spring Boot 2.7，默认内存实现即可启动
 │   ├── pom.xml
-│   └── src/main/
-│       ├── resources/application.yml
-│       └── java/com/grainshield/
-│           ├── GrainShieldApplication.java
-│           ├── common/            # P6 公共件：Result / 异常 / 拦截 / MockStore
-│           └── controller/        # 5 个 Controller，按功能包分文件
+│   └── src/
+│       ├── main/
+│       │   ├── resources/application.yml
+│       │   └── java/com/grainshield/
+│       │       ├── GrainShieldApplication.java
+│       │       ├── common/        # P6 公共件：Result / 异常 / 拦截 / MockStore
+│       │       ├── controller/    # 5 个 Controller，按功能包分文件
+│       │       ├── p1/            # 登录与权限（已完成，其余包的参考样板）
+│       │       ├── p3/            # 待合并：当前 main 无此目录，见 feat/p3-inout
+│       │       └── p5/            # 看板 / 导出 / 备份（已合并 main）
+│       └── test/java/com/grainshield/   # p1 / p5 单元测试
 ├── web/                          # Vue 3 + Vite
 │   ├── package.json  vite.config.js  index.html
 │   └── src/
@@ -90,31 +112,53 @@ grain-shield/
 │       ├── layouts/MainLayout.vue
 │       ├── styles.css             # 全站唯一样式
 │       └── views/                 # 9 个页面，按功能包分区
-└── screenshots/                  # 放 5 张原型截图
+└── screenshots/                  # 6 张真实界面截图（已采集）
 ```
 
 ---
 
-## 三、五个人的文件边界（越界就会合并冲突）
+## 二·五、当前进度与验证结果（截至 2026-12-01）
+
+| 功能包 | 负责人 | 状态 | 已交付内容 |
+|---|---|---|---|
+| P6 工程底座 | 高兴 | ✅ 已合并 main | 契约 33 接口、9 张表、前后端骨架、README、6 条分支 |
+| P1 登录与权限 | 高兴 | ✅ 已合并 main | `p1/` 8 文件、8 接口、SHA-256 口令、token TTL / 登出 / 踢下线、15 条单测 |
+| P5 看板 / CSV / 备份 | 王润泽 | ✅ 已合并 main（PR #1） | `p5/` 8 文件、聚合 SQL、CSV 导出、备份真实落盘、11 条单测、6 张截图 |
+| P3 出入库 / 库存 / 预警 | 阮宇翔 | ⚠️ **代码完成，待提 PR** | `848d232` 仍在 `feat/p3-inout`：`p3/` 2 文件、3 个 Vue 页面、17 项自测、TC-24 重启落库一致 |
+| P2 粮仓台账 + 品种 | 范曦蓓 | ⬜ 未开工 | 分支停在骨架提交 |
+| P4 环境数据 + 超限告警 | 柳萤 | ⬜ 未开工 | 分支停在骨架提交 |
+| 整合与统稿 | 陈硕 | ⬜ 未开工 | PR review、合并 main、报告统稿、验收证据汇总 |
+
+**验证结果（标明来源，未实测的不算已验证）**
+
+- 单元测试：P1 `AuthServiceTest` 15 条、P5 `DashboardServiceTest` 11 条；P1 已在本机 `mvn -o test` 复跑 **15/15 通过**
+- 接口回归：骨架阶段 **25/25 通过**（P1 16 项 + 其余 5 块 9 项）；P3 的 17 项为组员分支自测
+- 界面截图：`screenshots/` **6 张**（登录 / 粮仓台账 / 出入库与库存 / 环境数据 / 首页看板 / keeper 越权 403）
+- 持久化：TC-24「重启后端后库存 / 单据 / 预警数据一致」是**阮宇翔在其本机 3307 MySQL 上的自测结论**，尚未在统一环境复现
+- **未验证**：`auth.storage=jdbc`、`p5.storage=jdbc` 的落库路径本机无 MySQL，不能写进报告的「已验证」
+
+---
+
+## 三、六个人的文件边界（越界就会合并冲突）
 
 | 成员 | 功能包 | 主要改这些文件 | 不动 |
 |---|---|---|---|
-| **高兴** | P6 底座 + 整合 | `openapi.yaml`、`README.md`、`docs/`、`common/**`、`web/src/api/`、`router/`、`layouts/`、`styles.css` | 各功能包 Controller / 页面 |
-| 高兴（兼） | P1 登录与权限 | `AuthController.java`、`common/AuthInterceptor.java`、`sys_user`/`sys_role` 表、`views/Login.vue`、`views/System.vue` 用户部分 | 别人的表和接口 |
+| **高兴**（底座已交付）/ **陈硕**（整合接手） | P6 底座 + 整合 | `openapi.yaml`、`README.md`、`docs/`、`common/**`、`web/src/api/`、`router/`、`layouts/`、`styles.css` | 各功能包 Controller / 页面 |
+| 高兴 | P1 登录与权限 | `AuthController.java`、`common/AuthInterceptor.java`、`sys_user`/`sys_role` 表、`views/Login.vue`、`views/System.vue` 用户部分 | 别人的表和接口 |
 | 范曦蓓 | P2 粮仓台账 + 品种 | `GranaryController.java`、`granary`/`grain_type` 表、`views/Granary.vue`、`views/GrainType.vue` | 同上 |
 | 阮宇翔 | P3 出入库 / 库存 / 预警 | `InboundController.java`、`inbound`/`outbound`/`inventory` 表、`views/Inbound.vue`、`Outbound.vue`、`Inventory.vue` | 同上 |
 | 柳萤 | P4 环境数据 + 超限告警 | `EnvDataController.java`、`env_data` 表、`views/EnvData.vue` | 同上 |
 | 王润泽 | P5 看板 / 导出 / 备份 | `DashboardController.java`、`backup_log` 表、`views/Dashboard.vue`、`System.vue` 备份部分、`screenshots/` | 同上 |
 
-**每人一条独立分支，只提 PR，不直接 push main。main 只有高兴能合并。**
+**每人一条独立分支，只提 PR，不直接 push main。main 由整合人陈硕合并（仓库 owner 高兴需在保护规则里放行）。**
 
 ---
 
 ## 四、Git 分支规范
 
 ```
-main                    受保护，只有高兴能合并
-feat/p6-base            高兴（骨架、契约、公共件）
+main                    受保护，由整合人陈硕合并
+feat/p6-base            陈硕（整合与统稿；骨架/契约/公共件已由高兴交付）
 feat/p1-auth            高兴
 feat/p2-granary         范曦蓓
 feat/p3-inout           阮宇翔
@@ -123,16 +167,17 @@ feat/p5-dashboard       王润泽
 ```
 
 ```bash
-git clone <仓库地址>
+git clone https://github.com/Hipiotm7/food-system.git
 cd grain-shield
 git checkout -b feat/p2-granary origin/main   # 以范曦蓓为例
 
 git add . && git commit -m "feat(p2): 粮仓台账 CRUD"
 git push -u origin feat/p2-granary
-# 在 Git 平台提 Pull Request → 高兴 review → 合并进 main
+# 在 Git 平台提 Pull Request → 整合人陈硕 review → 合并进 main
 ```
 
-合并顺序是**接口依赖**，不是排班：`p6 → p1 → p2 → p3/p4/p5 并行 → 整合`。
+合并顺序是**接口依赖**，不是排班：`p6 → p1 → p2 → p3/p4/p5 并行 → 整合`
+（目前 p6 / p1 / p5 已完成，p3 待提 PR，p2 / p4 未开工）。
 被别人的接口卡住时，按 `openapi.yaml` 的字段用 mock 数据先跑，不要干等、不要自己编字段名。
 
 ---
@@ -141,11 +186,11 @@ git push -u origin feat/p2-granary
 
 1. **字段名三处同名**：`db/schema.sql` 列名 = `openapi.yaml` 字段 = 前端表单字段名，全链路 `snake_case`。禁止 Java 里写 `granaryCode` 再映射回去。
 2. **统一返回体**：`{ "code": 200, "message": "success", "data": ... }`。**是 `message` 不是 `msg`**。code 语义固定：200 成功 / 400 参数错 / 401 未登录 / 403 无权限 / 500 服务异常。
-3. **改契约先找高兴**：任何字段增删改必须先改 `openapi.yaml` 并在群里同步，禁止口头约定。
+3. **改契约先找整合人陈硕**：任何字段增删改必须先改 `openapi.yaml` 并在群里同步，禁止口头约定。
 
 ---
 
-## 六、骨架已经做了什么 / 各组员要替换什么
+## 六、骨架已经做了什么 / 各组员要做什么
 
 **P6 已做（启动即可演示）**
 
@@ -154,11 +199,27 @@ git push -u origin feat/p2-granary
 - 33 个接口全部可用：登录权限、粮仓与品种 CRUD、出入库（含数量无效 / 库存不足拦截）、库存联动、阈值设置与库存预警、环境录入 / 批量导入 / 超限告警、看板汇总、CSV 导出、备份日志
 - 9 个 Vue 页面全部可操作，能跑通全链路并采集截图
 
-**各组员接手后替换（文件里都标了 `TODO(Px-姓名)`）**
+**已完成的分层样板：照 `p1/` 包写（P2 / P4 直接参考）**
 
-- 把 `MockStore` 的调用换成自己的 Service + Mapper + MySQL，加上 `@Transactional`
+P1 / P3 / P5 已经把「Service + Repository + 内存/JDBC 双实现 + 单测 + 配置开关」跑通了，
+新功能包不要再从 `MockStore` 起步，照这个结构复制即可：
+
+```
+pN/XxxRepository.java        # 接口，只声明取数方法
+pN/InMemoryXxxRepository.java  # 默认实现，零依赖可演示
+pN/JdbcXxxRepository.java      # MySQL 实现，application.yml 加 xxx.storage=memory|jdbc 开关
+pN/XxxService.java            # 业务规则 + @Transactional
+src/test/.../XxxServiceTest.java
+```
+
+Controller 只做参数转发、不改字段名，路径与 `openapi.yaml` 保持一致。
+
+**各组员剩余工作（文件里标了 `TODO(Px-姓名)`）**
+
+- P2 / P4：按上面的样板把 `MockStore` 调用换成自己的 Service + Repository，接 `db/schema.sql` 里对应的表
 - 补自己那块的单元测试 / 测试记录，写进 Excel「测试用例」
-- 密码加密、真实备份落盘、图表美化（有余力再做）
+- 每块交一份不超过半页的《模块实现说明》给整合人陈硕统稿
+- 已完成的加分项：P1 口令 SHA-256 哈希、P3 事务防超卖、P5 备份真实落盘与 CSV 导出；图表美化有余力再做
 
 **范围外，一律不做**：气象 API、交通路网、IoT 传感器、车载 GPS、供应链网络风险预警、GIS、韧性评估、智能调度、Redis、灰度升级、增量备份。这些只写进报告的「二期愿景」。
 注意区分：老师要的**「库存预警」= 库存低于阈值**，与二期愿景的「供应链网络风险预警」是两回事，文档中不要混写。
@@ -168,8 +229,11 @@ git push -u origin feat/p2-granary
 ## 七、验收前必做
 
 - [ ] 全链路跑通：登录 → 建粮仓 → 建品种 → 入库 → 库存增加 → 出库至低于阈值触发预警 → 补货达到阈值预警解除 → 环境录入 → 超限告警 → 首页看板 → 导出 CSV
-- [ ] `screenshots/` 有 5 张真实界面截图（登录 / 台账 / 出入库 / 环境 / 看板），按 `docs/全链路演示脚本.md` 采集
+- [x] `screenshots/` 6 张真实界面截图（登录 / 台账 / 出入库 / 环境 / 看板 / 越权 403），按 `docs/全链路演示脚本.md` 采集
+- [ ] P3 提 PR 并合并；合并前统一 `spring.datasource` 端口密码与 `p5.jdbc-*` 配置
+- [ ] P2 粮仓台账 + 品种、P4 环境数据 + 超限告警完成并合并
 - [ ] Excel「测试用例」26 条有实际执行结果，「追踪矩阵」12 条已填
 - [ ] 报告里「尚未完成编码」「未经代码验证」「按课程演示场景估算」等过期措辞已回改
 - [ ] 全篇系统名、Vue 3、Spring Cloud、章节编号、图号统一
 - [ ] `docs/一期范围清单.md` 与报告口径一致
+- [x] 报告、看板、分工表、Excel、开工信息包与仓库 README 的署名口径一致（组长高兴 / 整合人陈硕）

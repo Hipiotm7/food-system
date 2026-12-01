@@ -42,7 +42,7 @@
             <tr v-if="!logs.length"><td colspan="4" class="empty">暂无备份记录，点右上角「手动备份」生成</td></tr>
           </tbody>
         </table>
-        <div class="note" style="margin-top:12px">骨架阶段备份为内存日志占位；写报告时注明「演示实现」，避免与第五章超前运维设计冲突。</div>
+        <div class="note" style="margin-top:12px">备份为真实落盘：接库模式导出可恢复的 .sql（含全部 9 张表），内存模式写快照 .txt；日志里的「大小」是文件真实字节数。</div>
       </div>
     </div>
   </div>

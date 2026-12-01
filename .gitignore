@@ -17,6 +17,7 @@ web/.vite/
 .DS_Store
 Thumbs.db
 
-# 备份产物
+# 备份产物（P5 手动备份落盘目录）
 backup/
+backups/
 *.sql.bak
