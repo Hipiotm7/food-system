@@ -16,9 +16,10 @@ import java.util.Map;
  * 注意口径：这里的「库存预警」= 库存低于阈值，与报告里划到二期愿景的
  * 「供应链网络风险预警」不是一回事，文档中不要混写。
  *
- * 已实现（2026-11-30）：原 MockStore 内存调用已替换为 InventoryService
- * （JdbcTemplate + @Transactional），单据与库存变动落在同一数据库事务，
- * 数量校验 / 库存不足拦截沿用原行为，预警由 SQL 动态计算。
+ * 已实现：MockStore 内存调用替换为 InventoryService + InventoryRepository。
+ * 仓储有 memory（默认，零依赖）与 jdbc（storage=jdbc，真落库）两个实现，
+ * 由 application.yml 的 grainshield.p3.storage 开关切换，Controller 不变。
+ * 数量校验 / 库存不足拦截沿用原行为，预警动态计算、补货达标自动解除。
  */
 @RestController
 @RequestMapping("/api")

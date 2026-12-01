@@ -3,7 +3,6 @@ package com.grainshield.p3;
 import com.grainshield.common.BizException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,7 +18,10 @@ import java.util.concurrent.ThreadLocalRandom;
  *   - 入库数量 <= 0 拦截；出库数量 <= 0 拦截
  *   - 出库库存不足拦截，错误消息格式保持一致
  *   - 预警 min_quantity > 0 且 quantity < min_quantity（等于阈值不预警，补货自动解除）
- * 写操作全部加 @Transactional，保证「单据生成」与「库存变动」同成功同回滚。
+ *
+ * 原子性由仓储的 commitXxx 方法保证（JDBC 实现用单连接事务，内存实现用
+ * synchronized），因此本层不依赖 spring.datasource / @Transactional：
+ * 默认 memory 实现没装 MySQL 也能跑，storage=jdbc 才连真库，Controller 不变。
  */
 @Service
 public class InventoryService {
@@ -31,7 +33,6 @@ public class InventoryService {
 
     // ---------------- 入库 ----------------
 
-    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> createInbound(Map<String, Object> body, Map<String, Object> operator) {
         BigDecimal qty = num(body.get("quantity"));
         if (qty.signum() <= 0) {
@@ -46,10 +47,7 @@ public class InventoryService {
             throw new BizException("品种不能为空");
         }
 
-        repo.ensureInventory(granaryId, grainType);
-        repo.addQuantity(granaryId, grainType, qty);
-        long id = repo.insertInbound(orderNo("RK"), granaryId, grainType, qty, operatorId(operator));
-        return repo.findInbound(id);
+        return repo.commitInbound(orderNo("RK"), granaryId, grainType, qty, operatorId(operator));
     }
 
     public Map<String, Object> getInbound(int id) {
@@ -66,7 +64,6 @@ public class InventoryService {
 
     // ---------------- 出库 ----------------
 
-    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> createOutbound(Map<String, Object> body, Map<String, Object> operator) {
         BigDecimal qty = num(body.get("quantity"));
         if (qty.signum() <= 0) {
@@ -81,16 +78,7 @@ public class InventoryService {
             throw new BizException("粮仓不能为空");
         }
 
-        BigDecimal current = repo.currentQuantity(granaryId, grainType);
-        if (current.compareTo(qty) < 0) {
-            throw new BizException("库存不足：当前 " + plain(current) + " 吨，本次出库 " + plain(qty) + " 吨");
-        }
-        // 条件更新失败说明并发下已被别人扣走，同样按库存不足处理，事务回滚
-        if (!repo.deductQuantity(granaryId, grainType, qty)) {
-            throw new BizException("库存不足，请重试");
-        }
-        long id = repo.insertOutbound(orderNo("CK"), granaryId, grainType, qty, operatorId(operator));
-        return repo.findOutbound(id);
+        return repo.commitOutbound(orderNo("CK"), granaryId, grainType, qty, operatorId(operator));
     }
 
     public List<Map<String, Object>> listOutbound(Map<String, Object> query) {
@@ -109,7 +97,6 @@ public class InventoryService {
 
     // ---------------- 库存预警（老师必做） ----------------
 
-    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> setThreshold(Map<String, Object> body) {
         BigDecimal min = num(body.get("min_quantity"));
         if (min.signum() < 0) {
@@ -124,12 +111,10 @@ public class InventoryService {
             throw new BizException("品种不能为空");
         }
 
-        repo.ensureInventory(granaryId, grainType);
-        repo.updateThreshold(granaryId, grainType, min);
-        return repo.findInventoryRow(granaryId, grainType);
+        return repo.commitThreshold(granaryId, grainType, min);
     }
 
-    /** 预警列表由 SQL 动态计算，补货达标即自动解除，不存预警表 */
+    /** 预警列表动态计算，补货达标即自动解除，不存预警表 */
     public List<Map<String, Object>> listWarnings() {
         return repo.listWarnings();
     }
@@ -171,9 +156,5 @@ public class InventoryService {
 
     private static String str(Object v) {
         return v == null ? "" : String.valueOf(v).trim();
-    }
-
-    private static String plain(BigDecimal v) {
-        return v.stripTrailingZeros().toPlainString();
     }
 }
