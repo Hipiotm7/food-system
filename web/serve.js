@@ -100,7 +100,10 @@ function handleDemo(req, res) {
       }
     }
     const u = new URL(req.url, 'http://localhost')
-    const token = req.headers.authorization || ''
+    const cookie = req.headers.cookie || ''
+    const cm = /(?:^|;\s*)gs_token=([^;]+)/.exec(cookie)
+    const token = req.headers['x-gs-token'] || req.headers.authorization
+      || (cm ? decodeURIComponent(cm[1]) : '') || ''
     let out
     try { out = demoApi.handle(req.method, u.pathname, u.searchParams, body, token) }
     catch (e) { out = { code: 500, message: '服务内部错误：' + e.message, data: null } }

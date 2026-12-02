@@ -1,12 +1,23 @@
 /**
  * Grain Shield 云端演示镜像的数据层。
  * 与 server/src/main/java/com/grainshield/common/DemoDataStore.java（memory 模式）
- * 保持同一套 {code,message,data} 契约、同一份基线数据与同一套联动规则：
- *   建仓 → 可立即入库 / 看板仓数变化；入库加库存、出库扣库存且超量拦截；
- *   阈值 → 预警明细；温湿度 >26℃ / >65% → 超限告警；看板同源汇总。
- * 仅用于云端沙箱（不提供 Java 运行时）承载公网演示站；
+ * 保持同一套 {code,message,data} 契约、同一份基线数据与同一套联动规则。
+ *
+ * 云端适配（重要）：
+ *  - token 无状态自包含（gs.<userId>.<签名>），不依赖进程内 Map，
+ *    因此即使平台按请求重启进程 / 多实例转发也不会「刚登录就 401」；
+ *  - 业务状态持久化到 GS_STATE 指向的 JSON 文件，写操作跨请求、跨重启保持；
+ *  - 同时接受 Authorization / X-GS-Token / Cookie gs_token 三种 token 载体，
+ *    避免平台反向代理覆盖标准 Authorization 头。
  * 本地 serve.js 检测到 8080 可用时会自动改用真实 Spring Boot，不走这里。
  */
+import fs from 'node:fs'
+import path from 'node:path'
+import crypto from 'node:crypto'
+
+const SECRET = 'grain-shield-demo-2026'
+const STATE_FILE = process.env.GS_STATE || path.join(process.cwd(), '.gs_state.json')
+
 const TS = () => {
   const d = new Date()
   const p = (n) => String(n).padStart(2, '0')
@@ -20,7 +31,16 @@ const publicUser = (u) => ({
   role_code: u.role_code, status: u.status, created_at: u.created_at
 })
 
-export function createDemoApi() {
+const signature = (uid) => crypto.createHash('sha256')
+  .update(String(uid) + SECRET).digest('hex').slice(0, 16)
+const sign = (uid) => `gs.${uid}.${signature(uid)}`
+function verify(tk) {
+  const m = /^gs\.(\d+)\.([0-9a-f]{16})$/.exec(String(tk || ''))
+  if (!m || signature(m[1]) !== m[2]) return null
+  return Number(m[1])
+}
+
+function baseState() {
   const state = {
     users: [
       { id: 1, username: 'admin', real_name: '高兴', role_code: 'admin', status: 1, password: '123456', created_at: '2026-11-30 09:00:00' },
@@ -53,10 +73,8 @@ export function createDemoApi() {
     ],
     envData: [],
     backups: [],
-    tokens: new Map(),
     seq: { user: 4, granary: 4, grainType: 4, inventory: 5, inbound: 4, outbound: 2, env: 40, backup: 1 }
   }
-
   // 20 条基线环境数据，其中 2 条湿度超 65% 形成超限告警
   for (let i = 0; i < 20; i++) {
     const day = 20 + Math.floor(i / 2)
@@ -69,6 +87,18 @@ export function createDemoApi() {
       pest_level: ['none', 'low', 'medium', 'none'][i % 4],
       recorded_at: `2026-11-${day} 0${(i % 8) + 1}:00:00`
     })
+  }
+  return state
+}
+
+export function createDemoApi() {
+  let state = baseState()
+  try {
+    const saved = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'))
+    if (saved && Array.isArray(saved.granaries) && Array.isArray(saved.users)) state = saved
+  } catch (e) { /* 首次启动，用基线 */ }
+  const persist = () => {
+    try { fs.writeFileSync(STATE_FILE, JSON.stringify(state)) } catch (e) { /* 只读沙箱则退化为进程内 */ }
   }
 
   const granary = (id) => state.granaries.find((g) => Number(g.id) === Number(id))
@@ -111,7 +141,7 @@ export function createDemoApi() {
   }
 
   function currentUser(token) {
-    const uid = state.tokens.get(token)
+    const uid = verify(token)
     const u = uid && state.users.find((x) => x.id === uid)
     return u && u.status === 1 ? u : null
   }
@@ -127,9 +157,9 @@ export function createDemoApi() {
     return row
   }
 
-  function handle(method, pathname, query, body, token) {
+  function handleInner(method, pathname, query, body, token) {
     const b = body || {}
-    const parts = pathname.split('/').filter(Boolean)   // ['api','xxx',...]
+    const parts = pathname.split('/').filter(Boolean)
     const p = '/' + parts.slice(1).join('/')
 
     // ---- 登录 / 登出 ----
@@ -137,21 +167,21 @@ export function createDemoApi() {
       const u = state.users.find((x) => x.username === b.username)
       if (!u || u.password !== String(b.password || '')) return fail(400, '用户名或密码错误')
       if (u.status !== 1) return fail(400, '账号已停用')
-      const tk = 'gs_' + Math.random().toString(36).slice(2) + Date.now().toString(36)
-      state.tokens.set(tk, u.id)
-      return ok({ token: tk, user: publicUser(u) })
+      return ok({ token: sign(u.id), user: publicUser(u) })
     }
-    if (p === '/auth/logout' && method === 'POST') {
-      state.tokens.delete(token)
-      return ok(null)
-    }
+    if (p === '/auth/logout' && method === 'POST') return ok(null)
 
     const me = currentUser(token)
     if (!me) return fail(401, '未登录或登录已过期')
     const write = method !== 'GET'
     if (write && me.role_code !== 'admin') return fail(403, '无权限执行该操作')
 
-    // ---- 基础字典 ----
+    // 演示环境复位：把状态恢复到基线，方便汇报前重来一遍
+    if (p === '/demo/reset' && method === 'POST') {
+      state = baseState()
+      return ok({ reset: true })
+    }
+
     if (p === '/roles') return ok([
       { role_id: 1, role_code: 'admin', role_name: '管理员' },
       { role_id: 2, role_code: 'keeper', role_name: '仓管员' }
@@ -180,14 +210,9 @@ export function createDemoApi() {
           if (String(b.password).length < 6) return fail(400, '新密码至少 6 位')
           u.password = String(b.password)
         }
-        if (u.status !== 1) for (const [k, v] of state.tokens) if (v === u.id) state.tokens.delete(k)
         return ok(publicUser(u))
       }
-      if (method === 'DELETE') {
-        u.status = 0
-        for (const [k, v] of state.tokens) if (v === u.id) state.tokens.delete(k)
-        return ok(null)
-      }
+      if (method === 'DELETE') { u.status = 0; return ok(null) }
     }
     if (p === '/backup/logs' && method === 'GET') return ok(state.backups)
     if (p === '/backup' && method === 'POST') {
@@ -327,7 +352,7 @@ export function createDemoApi() {
     }
     if (p === '/env-data' && method === 'GET') return ok(envFilter())
     if (p === '/env-data/alarms' && method === 'GET') return ok(state.envData.filter(isAlarm))
-    function oneEnv(raw, index) {
+    function oneEnv(raw) {
       if (!granary(raw.granary_id)) return { error: '粮仓不存在' }
       if (!raw.recorded_at || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(String(raw.recorded_at)))
         return { error: '记录时间格式须为 yyyy-MM-dd HH:mm:ss' }
@@ -341,7 +366,7 @@ export function createDemoApi() {
       return { row: r }
     }
     if (p === '/env-data' && method === 'POST') {
-      const r = oneEnv(b, 0)
+      const r = oneEnv(b)
       if (r.error) return fail(400, r.error)
       return ok(r.row)
     }
@@ -352,7 +377,7 @@ export function createDemoApi() {
       let success = 0
       const failed = []
       list.forEach((raw, i) => {
-        const r = oneEnv(raw, i)
+        const r = oneEnv(raw)
         if (r.error) failed.push({ index: i + 1, granary_id: raw.granary_id, recorded_at: raw.recorded_at || '—', reason: r.error })
         else success++
       })
@@ -374,6 +399,12 @@ export function createDemoApi() {
     }
 
     return fail(404, '接口不存在: ' + p)
+  }
+
+  function handle(method, pathname, query, body, token) {
+    const out = handleInner(method, pathname, query, body, token)
+    if (method !== 'GET' && out && out.code === 200) persist()
+    return out
   }
 
   return { handle }
