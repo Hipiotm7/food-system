@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-head">
-      <div><h2>库存与预警</h2><div class="desc">老师必做「库存与记录查询」「库存预警」· P3 阮宇翔</div></div>
+      <div><h2>库存与预警</h2></div>
       <button @click="load">刷新</button>
     </div>
     <div v-if="err" class="msg error">{{ err }}</div>
@@ -19,7 +19,6 @@
         <div class="field"><label>阈值（吨）</label><input v-model.number="th.min_quantity" type="number" step="0.01" /></div>
         <button class="primary" @click="setThreshold">保存阈值</button>
       </div>
-      <div class="note" style="margin-top:12px">选择粮仓与品种后自动回填当前阈值；仓管员点保存会被后端返回 403（越权测试 TC-05）；阈值边界与补货解除见 TC-22 / TC-23。</div>
     </div>
 
     <div class="card">

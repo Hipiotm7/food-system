@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-head">
-      <div><h2>出库登记</h2><div class="desc">老师必做「出入库登记」· P3 阮宇翔 · 库存不足会被后端拦截</div></div>
+      <div><h2>出库登记</h2></div>
     </div>
     <div v-if="err" class="msg error">{{ err }}</div>
     <div v-if="ok" class="msg ok">{{ ok }}</div>
@@ -18,9 +18,6 @@
         <div class="field"><label>数量（吨）*</label><input v-model.number="form.quantity" type="number" step="0.01" min="0.01" /></div>
         <button class="primary" @click="submit">提交出库</button>
         <button @click="tryOver">试一下超量</button>
-      </div>
-      <div class="note" style="margin-top:12px">
-        当前可用库存：<b>{{ stockText }}</b> 吨（提交超过该数量会被后端拦截，且不产生单据，TC-12）。
       </div>
     </div>
 

@@ -3,10 +3,8 @@
     <header class="hero">
       <div class="hero-main">
         <h1>环境数据管理</h1>
-        <p>温湿度 / 虫害人工录入 · 按粮仓与日期查询 · 批量导入 · 超限告警（一期不含 IoT 自动采集）</p>
       </div>
       <div class="hero-tags">
-        <span class="tag">P4 · 柳萤</span>
         <span class="tag" :class="{ 'tag-danger': alarms.length > 0 }">告警 {{ alarms.length }} 条</span>
       </div>
     </header>
@@ -66,7 +64,6 @@
           </div>
         </form>
 
-        <p class="note">粮仓下拉当前使用 mock 数据，暂不调用粮仓接口（P2 负责）。</p>
       </section>
 
       <section class="card">

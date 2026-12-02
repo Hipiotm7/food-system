@@ -3,7 +3,7 @@
     <aside class="sidebar">
       <div class="logo">
         <div class="name">Grain Shield</div>
-        <div class="sub">基层小型粮仓基础管理系统 · 一期</div>
+        <div class="sub">基层小型粮仓基础管理系统</div>
       </div>
 
       <div class="nav-group">

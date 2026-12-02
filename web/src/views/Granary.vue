@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-head">
-      <div><h2>粮仓台账</h2><div class="desc">老师必做「基础资料管理」· P2 范曦蓓</div></div>
+      <div><h2>粮仓台账</h2></div>
       <button v-if="isAdmin" class="primary" @click="openForm()">+ 新增粮仓</button>
     </div>
     <div v-if="err" class="msg error">{{ err }}</div>

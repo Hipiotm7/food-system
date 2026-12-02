@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-head">
-      <div><h2>入库登记</h2><div class="desc">老师必做「出入库登记」· P3 阮宇翔 · 入库后库存自动增加</div></div>
+      <div><h2>入库登记</h2></div>
     </div>
     <div v-if="err" class="msg error">{{ err }}</div>
     <div v-if="ok" class="msg ok">{{ ok }}</div>
@@ -17,10 +17,6 @@
         </div>
         <div class="field"><label>数量（吨）*</label><input v-model.number="form.quantity" type="number" step="0.01" min="0.01" /></div>
         <button class="primary" @click="submit">提交入库</button>
-      </div>
-      <div class="note" style="margin-top:12px">
-        当前库存：<b>{{ stockText }}</b> 吨（按粮仓 + 品种自动查询，提交后即时刷新）
-        · 数量 ≤ 0 会被后端拦截（TC-10）；补货达到阈值后库存预警自动解除（TC-23）。
       </div>
     </div>
 

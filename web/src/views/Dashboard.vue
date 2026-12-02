@@ -3,7 +3,6 @@
     <div class="page-head">
       <div>
         <h2>首页看板</h2>
-        <div class="desc">一期全链路数据总览 · 演示数据已预置，可直接采集原型截图</div>
       </div>
       <button class="primary" @click="exportCsv">导出统计报表 CSV</button>
     </div>
@@ -11,10 +10,10 @@
     <div v-if="ok" class="msg ok">{{ ok }}</div>
 
     <div class="grid grid-4">
-      <div class="stat"><div class="label">粮仓数量</div><div class="value">{{ s.granary_count ?? 0 }}</div><div class="hint">基础资料 · P2 范曦蓓</div></div>
-      <div class="stat"><div class="label">库存总量（吨）</div><div class="value">{{ s.inventory_total ?? 0 }}</div><div class="hint">出入库联动 · P3 阮宇翔</div></div>
-      <div class="stat" :class="{danger: s.warning_count > 0}"><div class="label">库存预警</div><div class="value">{{ s.warning_count ?? 0 }}</div><div class="hint">低于阈值自动触发</div></div>
-      <div class="stat" :class="{warn: s.env_alarm_count > 0}"><div class="label">温湿度超限告警</div><div class="value">{{ s.env_alarm_count ?? 0 }}</div><div class="hint">加分功能 G-01 · P4 柳萤</div></div>
+      <div class="stat"><div class="label">粮仓数量</div><div class="value">{{ s.granary_count ?? 0 }}</div></div>
+      <div class="stat"><div class="label">库存总量（吨）</div><div class="value">{{ s.inventory_total ?? 0 }}</div></div>
+      <div class="stat" :class="{danger: s.warning_count > 0}"><div class="label">库存预警</div><div class="value">{{ s.warning_count ?? 0 }}</div></div>
+      <div class="stat" :class="{warn: s.env_alarm_count > 0}"><div class="label">温湿度超限告警</div><div class="value">{{ s.env_alarm_count ?? 0 }}</div></div>
     </div>
 
     <div class="grid grid-2" style="margin-top:16px">

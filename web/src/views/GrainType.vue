@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-head">
-      <div><h2>品种管理</h2><div class="desc">老师必做「基础资料管理」补齐项 · P2 范曦蓓</div></div>
+      <div><h2>品种管理</h2></div>
       <button v-if="isAdmin" class="primary" @click="showAdd = !showAdd">+ 新增品种</button>
     </div>
     <div v-if="err" class="msg error">{{ err }}</div>
@@ -39,7 +39,6 @@
           <tr v-if="!list.length"><td colspan="4" class="empty">暂无品种，请先新增</td></tr>
         </tbody>
       </table>
-      <div class="note" style="margin-top:12px">出入库表单的品种下拉必须调 <code>GET /api/grain-types</code>，禁止前端写死数组。</div>
     </div>
   </div>
 </template>

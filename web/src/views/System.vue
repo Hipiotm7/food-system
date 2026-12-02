@@ -1,7 +1,7 @@
 <template>
   <div>
     <div class="page-head">
-      <div><h2>用户与备份</h2><div class="desc">老师必做「登录与角色权限」· P1 高兴 / P5 王润泽</div></div>
+      <div><h2>用户与备份</h2></div>
       <button class="primary" @click="backup">手动备份</button>
     </div>
     <div v-if="err" class="msg error">{{ err }}</div>
@@ -28,7 +28,6 @@
             <tr v-if="!users.length"><td colspan="6" class="empty">暂无用户</td></tr>
           </tbody>
         </table>
-        <div class="note" style="margin-top:12px">越权测试：用 keeper 登录后调用新增用户 / 新增粮仓 / 设置阈值 / 备份，后端应返回 403。</div>
       </div>
 
       <div class="card">
@@ -42,7 +41,6 @@
             <tr v-if="!logs.length"><td colspan="4" class="empty">暂无备份记录，点右上角「手动备份」生成</td></tr>
           </tbody>
         </table>
-        <div class="note" style="margin-top:12px">备份为真实落盘：接库模式导出可恢复的 .sql（含全部 9 张表），内存模式写快照 .txt；日志里的「大小」是文件真实字节数。</div>
       </div>
     </div>
   </div>

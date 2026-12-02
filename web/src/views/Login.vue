@@ -2,7 +2,7 @@
   <div class="login-wrap">
     <div class="login-box">
       <h1>Grain Shield</h1>
-      <div class="sub">基层小型粮仓基础管理系统 · 一期</div>
+      <div class="sub">基层小型粮仓基础管理系统</div>
 
       <div v-if="err" class="msg error">{{ err }}</div>
 
