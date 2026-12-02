@@ -213,7 +213,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { api } from '../api/index.js'
 
 // 全站唯一请求封装：token 由 api/index.js 统一带 gs_token，本页不自己写 fetch。
-// 粮仓下拉走 /api/granaries（P2 接口，骨架 MockStore 已提供），不再用本地 mock 数组。
+// 粮仓下拉走 /api/granaries，与后端粮仓列表保持同源。
 const granaries = ref([])
 function granaryName(id) {
   const g = granaries.value.find((x) => Number(x.id) === Number(id))

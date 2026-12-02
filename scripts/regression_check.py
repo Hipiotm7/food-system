@@ -1,22 +1,27 @@
 # -*- coding: utf-8 -*-
 """
-整合后全链路接口回归（20 组）：以范曦蓓真实 P2 实现 + 统一 DemoDataStore 为准，
-并覆盖 PR #4（阈值下发）与整合阶段补充的三项健壮性校验。
+整合后全链路接口回归（23 组）：以范曦蓓真实 P2 实现 + 统一 DemoDataStore 为准，
+并覆盖 PR #4（阈值下发）、整合阶段补充的健壮性校验，以及本次新增的
+「启用 / 改密码」按钮所依赖的 P1 用户管理链路。
 
 用法（Windows / macOS / Linux 通用，只需 Python 3 + 运行中的后端）：
     cd server && mvn spring-boot:run          # 终端 A，等出现 Grain Shield backend ready
     python scripts/regression_check.py        # 终端 B，在仓库根目录执行
 
+    # 也可指向另一端口的临时后端，避免打扰正在演示的 8080：
+    GS_BASE=http://localhost:8081 python scripts/regression_check.py
+
 注意：本项目鉴权失败时 HTTP 状态码仍是 200，业务码在响应体 code 里（401/403/400），
       脚本按 code 判断，不要只看 HTTP status。
       环境数据的 recorded_at 必须是 "yyyy-MM-dd HH:mm:ss"（空格、不带 T），否则按契约返回 400。
-脚本会写入演示数据（建仓 / 入库 / 录环境 / 备份），跑完重启后端即可恢复基线。
+脚本会写入演示数据（建仓 / 入库 / 录环境 / 备份 / 临时用户），跑完重启后端即可恢复基线。
 """
 import json
+import os
 import urllib.request
 import urllib.error
 
-BASE = "http://localhost:8080"
+BASE = os.environ.get("GS_BASE", "http://localhost:8080").rstrip("/")
 token = None
 results = []
 
@@ -58,7 +63,7 @@ def data_of(res):
 
 
 print("=" * 70)
-print("Grain Shield 整合后全链路接口回归（memory 模式 / 20 组 / 范曦蓓 P2 实现）")
+print("Grain Shield 整合后全链路接口回归（memory 模式 / 23 组 / 范曦蓓 P2 实现）")
 print("=" * 70)
 
 # 1 未登录
@@ -235,6 +240,50 @@ check("20 新建仓 G-004 可录环境数据 → 看板环境数 21→22、告�
       and d4.get("env_alarm_count") == 4,
       "录入code=%s 环境=%s 告警=%s" % (code_of(ev_new), d4.get("env_record_count"),
                                     d4.get("env_alarm_count")))
+
+# 21 改密码：前端「改密码」按钮调用链 PUT /api/users/{id} {"password": "..."}
+#    旧密码必须失效、新密码必须能登录、列表不得回传密码字段
+h, cu = call("POST", "/api/users", {
+    "username": "ui_probe", "real_name": "接口校验临时账号", "role_code": "keeper"})
+probe_id = (data_of(cu) or {}).get("id") if code_of(cu) == 200 else None
+h2, pw = call("PUT", "/api/users/%s" % probe_id, {"password": "Probe@2026"})
+h3, old_login = call("POST", "/api/auth/login",
+                     {"username": "ui_probe", "password": "123456"}, auth=False)
+h4, new_login = call("POST", "/api/auth/login",
+                     {"username": "ui_probe", "password": "Probe@2026"}, auth=False)
+h5, ul = call("GET", "/api/users")
+ulist = data_of(ul) or []
+check("21 改密码：旧密码 123456 失效 / 新密码可登录 / 列表不回传密码",
+      code_of(cu) == 200 and code_of(pw) == 200
+      and code_of(old_login) == 400 and code_of(new_login) == 200
+      and not any("password" in x for x in ulist),
+      "建号code=%s 改密code=%s 旧密码登录code=%s 新密码登录code=%s 列表=%s人" % (
+          code_of(cu), code_of(pw), code_of(old_login), code_of(new_login), len(ulist)))
+
+# 22 停用 → 登录被拦；启用 PUT /api/users/{id} {"status": 1} → 恢复登录
+h, dis = call("DELETE", "/api/users/%s" % probe_id)
+h2, blocked = call("POST", "/api/auth/login",
+                   {"username": "ui_probe", "password": "Probe@2026"}, auth=False)
+h3, en = call("PUT", "/api/users/%s" % probe_id, {"status": 1})
+h4, back = call("POST", "/api/auth/login",
+                {"username": "ui_probe", "password": "Probe@2026"}, auth=False)
+check("22 停用拦登录 / 启用恢复登录（PUT /users/{id} {status:1}）",
+      code_of(dis) == 200 and code_of(blocked) == 400
+      and code_of(en) == 200 and (data_of(en) or {}).get("status") == 1
+      and code_of(back) == 200,
+      "停用code=%s 停用后登录code=%s 启用code=%s 启用后登录code=%s" % (
+          code_of(dis), code_of(blocked), code_of(en), code_of(back)))
+
+# 23 收尾：临时账号停用，基线三账号保持启用，避免污染演示环境
+h, tidy = call("DELETE", "/api/users/%s" % probe_id)
+h2, ul2 = call("GET", "/api/users")
+ul2l = data_of(ul2) or []
+baseline = {"admin", "keeper", "keeper2"}
+base_ok = sum(1 for x in ul2l if x.get("username") in baseline and x.get("status") == 1)
+probe_status = next((x.get("status") for x in ul2l if x.get("username") == "ui_probe"), None)
+check("23 校验账号收尾停用，admin/keeper/keeper2 三个基线账号未被改动",
+      code_of(tidy) == 200 and base_ok == 3 and probe_status == 0,
+      "基线启用数=%s 临时账号status=%s" % (base_ok, probe_status))
 
 print("=" * 70)
 ok = sum(1 for _, c, _ in results if c)

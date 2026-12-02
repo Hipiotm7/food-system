@@ -193,6 +193,22 @@ class AuthServiceTest {
     }
 
     @Test
+    @DisplayName("TC-04f 停用后启用：status 回到 1、账号可重新登录（前端「启用」按钮调用链）")
+    void reenableUser() {
+        authService.disableUser(3L);
+        assertEquals(0, repository.findById(3L).getStatus());
+        assertThrows(BizException.class, () -> authService.login("keeper2", "123456"));
+
+        Map<String, Object> patch = new HashMap<>();
+        patch.put("status", 1);
+        Map<String, Object> updated = authService.updateUser(3L, patch);
+
+        assertEquals(1, updated.get("status"));
+        assertNotNull(authService.login("keeper2", "123456").get("token"),
+                "启用后必须能重新登录，否则前端启用按钮等于摆设");
+    }
+
+    @Test
     @DisplayName("TC-06 用户列表与角色列表：字段名与 openapi.yaml / schema.sql 一致")
     void listUsersAndRoles() {
         List<Map<String, Object>> users = authService.listUsers();

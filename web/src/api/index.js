@@ -51,7 +51,7 @@ export const api = {
   del: (path) => request('DELETE', path)
 }
 
-/** 加分功能 G-02：CSV 导出走 Blob，不能按 JSON 解包 */
+/** CSV 导出走 Blob，不能按 JSON 解包 */
 export async function downloadCsv(path, filename) {
   const res = await fetch('/api' + path, {
     headers: { 'Authorization': getToken() }
