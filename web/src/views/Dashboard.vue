@@ -39,7 +39,7 @@
           <tbody>
             <tr v-for="(t,i) in s.env_trend || []" :key="i">
               <td>{{ t.recorded_at }}</td><td>{{ t.temperature }}</td><td>{{ t.humidity }}</td>
-              <td><span class="tag" :class="t.temperature > 35 || t.humidity > 80 ? 'amber' : 'green'">{{ t.temperature > 35 || t.humidity > 80 ? '超限' : '正常' }}</span></td>
+              <td><span class="tag" :class="over(t) ? 'amber' : 'green'">{{ over(t) ? '超限' : '正常' }}</span></td>
             </tr>
             <tr v-if="!(s.env_trend || []).length"><td colspan="4" class="empty">暂无环境数据</td></tr>
           </tbody>
@@ -58,6 +58,14 @@ const s = ref({})
 const warnings = ref([])
 const err = ref('')
 const ok = ref('')
+
+// 阈值不写死：随 /dashboard/summary 一起下发（来自 application.yml 的 temperature-max / humidity-max），
+// 保证趋势表的「超限/正常」与后端 env_alarm_count 同口径
+function over(t) {
+  const tMax = s.value.temperature_max ?? 26
+  const hMax = s.value.humidity_max ?? 65
+  return t.temperature > tMax || t.humidity > hMax
+}
 
 async function load() {
   try {

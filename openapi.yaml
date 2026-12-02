@@ -898,6 +898,14 @@ components:
         env_alarm_count:
           type: integer
           description: 温湿度超限告警条数（加分功能 G-01 的看板卡片）；骨架实现已返回，此处补登记
+        temperature_max:
+          type: number
+          format: double
+          description: 温度告警阈值（与 grainshield.temperature-max 同源）；前端趋势表据此判「超限/正常」，不再写死数字
+        humidity_max:
+          type: number
+          format: double
+          description: 湿度告警阈值（与 grainshield.humidity-max 同源）
 
     GrainType:
       type: object

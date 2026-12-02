@@ -56,6 +56,19 @@ class DashboardServiceTest {
         assertEquals(1, s.get("warning_count"));
         assertEquals(1, s.get("env_alarm_count"));
         assertEquals(0, s.get("backup_count"));
+        assertEquals(35.0, (Double) s.get("temperature_max"), 0.001);
+        assertEquals(80.0, (Double) s.get("humidity_max"), 0.001);
+    }
+
+    @Test
+    @DisplayName("G-01 阈值随汇总下发，前端不写死 35/80")
+    void summaryCarriesThresholdsFromConfig() {
+        DashboardService custom = new DashboardService(repository,
+                new SnapshotBackupWriter(repository, backupDir.getAbsolutePath()), 26.0, 65.0);
+        Map<String, Object> s = custom.summary();
+        assertEquals(26.0, (Double) s.get("temperature_max"), 0.001);
+        assertEquals(65.0, (Double) s.get("humidity_max"), 0.001);
+        assertEquals(1, s.get("env_alarm_count")); // 演示数据里 36.5℃ / 83% 那条
     }
 
     @Test
