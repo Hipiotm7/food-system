@@ -68,6 +68,20 @@ public class JdbcEnvDataRepository implements EnvDataRepository {
     }
 
     @Override
+    public boolean granaryExists(long granaryId) {
+        String sql = "SELECT COUNT(*) FROM granary WHERE id = ?";
+        try (Connection conn = connection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, granaryId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            throw new BizException(500, "粮仓查询失败：" + e.getMessage());
+        }
+    }
+
+    @Override
     public boolean exists(Long granaryId, LocalDateTime recordedAt) {
         String sql = "SELECT COUNT(*) FROM env_data WHERE granary_id = ? AND recorded_at = ?";
         try (Connection conn = connection();

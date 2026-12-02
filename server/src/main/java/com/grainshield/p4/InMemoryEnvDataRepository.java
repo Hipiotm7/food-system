@@ -32,6 +32,11 @@ public class InMemoryEnvDataRepository implements EnvDataRepository {
     }
 
     @Override
+    public boolean granaryExists(long granaryId) {
+        return store.granaryExists(granaryId);
+    }
+
+    @Override
     public boolean exists(Long granaryId, LocalDateTime recordedAt) {
         if (granaryId == null || recordedAt == null) {
             return false;

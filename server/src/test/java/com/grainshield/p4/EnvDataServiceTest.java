@@ -10,7 +10,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -32,11 +34,13 @@ class EnvDataServiceTest {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private InMemoryEnvDataRepository repository;
+    private DemoDataStore store;
     private EnvDataService service;
 
     @BeforeEach
     void setUp() {
-        repository = new InMemoryEnvDataRepository(new DemoDataStore());
+        store = new DemoDataStore();
+        repository = new InMemoryEnvDataRepository(store);
         service = new EnvDataService(repository);
     }
 
@@ -181,5 +185,30 @@ class EnvDataServiceTest {
     void alarmsCustomLimit() {
         List<EnvData> alarms = service.alarms(18.0, 58.0);
         assertTrue(alarms.size() > 2, "降低阈值后应命中更多演示记录");
+    }
+
+    @Test
+    @DisplayName("整合整改：粮仓不存在时单条录入与批量导入都被拦截")
+    void granaryMustExist() {
+        BizException e = assertThrows(BizException.class, () ->
+                service.create(env(99999L, "30.0", "70.0", "none", "2026-12-02 09:00:00")));
+        assertTrue(e.getMessage().contains("粮仓不存在"));
+
+        BatchResult batch = service.batchImport(Arrays.asList(
+                env(99999L, "30.0", "70.0", "none", "2026-12-02 09:00:00")));
+        assertEquals(0, batch.getSuccess_count());
+        assertEquals(1, batch.getFailed_count());
+        assertTrue(batch.getFailed_details().get(0).getReason().contains("粮仓不存在"));
+    }
+
+    @Test
+    @DisplayName("整合联动：P2 新建粮仓后 P4 立即可录环境数据")
+    void newGranaryCanRecordEnv() {
+        Map<String, Object> g = store.insertGranary("G-P4", "联动测试仓", "测试地址",
+                new BigDecimal("1000"), null);
+        long id = ((Number) g.get("id")).longValue();
+        EnvData saved = service.create(env(id, "30.0", "70.0", "none", "2026-12-02 09:00:00"));
+        assertNotNull(saved.getId());
+        assertEquals(21, service.query(null, null, null).size());
     }
 }

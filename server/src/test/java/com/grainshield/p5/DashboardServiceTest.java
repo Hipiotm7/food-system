@@ -58,6 +58,22 @@ class DashboardServiceTest {
         assertEquals(1, s.get("warning_count"));
         assertEquals(2, s.get("env_alarm_count"));
         assertEquals(0, s.get("backup_count"));
+        // PR #4：阈值随汇总下发，测试口径与 application.yml 的 26/65 完全一致
+        assertEquals(26.0, (Double) s.get("temperature_max"), 0.001);
+        assertEquals(65.0, (Double) s.get("humidity_max"), 0.001);
+    }
+
+    @Test
+    @DisplayName("G-01 阈值随汇总下发，且真正影响告警统计（前端不写死 35/80）")
+    void summaryCarriesThresholdsFromConfig() {
+        DashboardService custom = new DashboardService(repository,
+                new SnapshotBackupWriter(repository, backupDir.getAbsolutePath()), 30.0, 70.0);
+        Map<String, Object> s = custom.summary();
+        assertEquals(30.0, (Double) s.get("temperature_max"), 0.001);
+        assertEquals(70.0, (Double) s.get("humidity_max"), 0.001);
+        // 放宽到 30℃/70% 后演示数据全部不超限；默认 26/65 时有 2 条
+        assertEquals(0, s.get("env_alarm_count"));
+        assertEquals(2, service.summary().get("env_alarm_count"));
     }
 
     @Test

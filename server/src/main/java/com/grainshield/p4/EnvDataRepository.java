@@ -17,6 +17,9 @@ import java.util.List;
  */
 public interface EnvDataRepository {
 
+    /** 粮仓是否存在（整合阶段补：防止给台账里没有的仓录入环境数据） */
+    boolean granaryExists(long granaryId);
+
     /** 同一粮仓同一记录时间是否已存在（契约：重复项给出提示） */
     boolean exists(Long granaryId, LocalDateTime recordedAt);
 

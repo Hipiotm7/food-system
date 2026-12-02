@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-整合后全链路接口回归（16 组）：以范曦蓓真实 P2 实现 + 统一 DemoDataStore 为准。
+整合后全链路接口回归（20 组）：以范曦蓓真实 P2 实现 + 统一 DemoDataStore 为准，
+并覆盖 PR #4（阈值下发）与整合阶段补充的三项健壮性校验。
 
 用法（Windows / macOS / Linux 通用，只需 Python 3 + 运行中的后端）：
     cd server && mvn spring-boot:run          # 终端 A，等出现 Grain Shield backend ready
@@ -57,7 +58,7 @@ def data_of(res):
 
 
 print("=" * 70)
-print("Grain Shield 整合后全链路接口回归（memory 模式 / 范曦蓓 P2 实现）")
+print("Grain Shield 整合后全链路接口回归（memory 模式 / 20 组 / 范曦蓓 P2 实现）")
 print("=" * 70)
 
 # 1 未登录
@@ -196,6 +197,44 @@ h, up = call("PUT", "/api/granaries/%s" % new_id,
 check("16 admin 更新粮仓 → 200 且改名生效",
       code_of(up) == 200 and (data_of(up) or {}).get("name") == "南郊粮仓（改）",
       "code=%s name=%s" % (code_of(up), (data_of(up) or {}).get("name")))
+
+# 17 阈值随汇总下发（PR #4 / 王润泽）：前端趋势表与后端告警必须同源
+h, s3 = call("GET", "/api/dashboard/summary")
+d3 = data_of(s3) or {}
+check("17 看板下发 temperature_max=26 / humidity_max=65（阈值同源，不再写死 35/80）",
+      abs(float(d3.get("temperature_max", 0)) - 26.0) < 0.01
+      and abs(float(d3.get("humidity_max", 0)) - 65.0) < 0.01,
+      "temp_max=%s humidity_max=%s" % (d3.get("temperature_max"), d3.get("humidity_max")))
+
+# 18 幽灵阈值行：给不存在的仓设阈值必须被拦，且预警列表不出现 granary_code "-"
+h, th_bad = call("PUT", "/api/inventory/threshold",
+                 {"granary_id": 99999, "grain_type": "稻谷", "min_quantity": 200})
+h2, w3 = call("GET", "/api/warnings")
+w3l = data_of(w3) or []
+check("18 给不存在仓 99999 设阈值 → 400，预警列表无幽灵行",
+      code_of(th_bad) == 400
+      and not any(x.get("granary_id") == 99999 or x.get("granary_code") == "-" for x in w3l),
+      "code=%s msg=%s 预警数=%s" % (code_of(th_bad), (th_bad or {}).get("message"), len(w3l)))
+
+# 19 环境录入同样要校验粮仓存在（整合阶段新增）
+h, ev_bad = call("POST", "/api/env-data", {
+    "granary_id": 99999, "temperature": 30, "humidity": 70,
+    "pest_level": "none", "recorded_at": "2026-12-02 12:00:00"})
+check("19 给不存在仓 99999 录环境数据 → 400 粮仓不存在",
+      code_of(ev_bad) == 400 and "粮仓不存在" in str((ev_bad or {}).get("message", "")),
+      "code=%s msg=%s" % (code_of(ev_bad), (ev_bad or {}).get("message")))
+
+# 20 新建仓在 P4 也可用（跨包联动），看板环境数实时 +1
+h, ev_new = call("POST", "/api/env-data", {
+    "granary_id": new_id, "temperature": 30, "humidity": 70,
+    "pest_level": "none", "recorded_at": "2026-12-02 13:00:00"})
+h2, s4 = call("GET", "/api/dashboard/summary")
+d4 = data_of(s4) or {}
+check("20 新建仓 G-004 可录环境数据 → 看板环境数 21→22、告警 3→4",
+      code_of(ev_new) == 200 and d4.get("env_record_count") == 22
+      and d4.get("env_alarm_count") == 4,
+      "录入code=%s 环境=%s 告警=%s" % (code_of(ev_new), d4.get("env_record_count"),
+                                    d4.get("env_alarm_count")))
 
 print("=" * 70)
 ok = sum(1 for _, c, _ in results if c)

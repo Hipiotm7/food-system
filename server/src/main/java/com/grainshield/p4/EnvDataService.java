@@ -50,6 +50,10 @@ public class EnvDataService {
 
     public EnvData create(EnvData request) {
         ValidatedData data = validate(request);
+        // 整合整改：粮仓必须真实存在（原来只校验 id>0，给不存在的仓也能录数据）
+        if (!repository.granaryExists(data.getGranaryId())) {
+            throw new BizException(400, "粮仓不存在");
+        }
         if (repository.exists(data.getGranaryId(), data.getRecordedAt())) {
             throw new BizException(400, "该粮仓在 " + format(data.getRecordedAt()) + " 已存在环境记录");
         }
@@ -99,6 +103,9 @@ public class EnvDataService {
                     ? "" : format(request.getRecorded_at());
             try {
                 ValidatedData data = validate(request);
+                if (!repository.granaryExists(data.getGranaryId())) {
+                    throw new BizException(400, "粮仓不存在");
+                }
                 String key = data.getGranaryId() + "@" + data.getRecordedAt();
                 if (!batchKeys.add(key)) {
                     throw new BizException(400, "批量导入数据中存在重复的粮仓与记录时间");
