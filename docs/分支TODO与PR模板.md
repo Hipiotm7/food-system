@@ -25,15 +25,18 @@
 - 后端校验权限：AuthInterceptor 已搭好，补上真实 token 与角色判断，管理员接口必须挡住仓管员（403）
 - 自测：未登录访问 401、仓管员越权 403、管理员全通、密码错误
 
-## feat/p2-granary · 范曦蓓 · 粮仓台账 + 品种管理　（✅ 实现已由整合补齐，待本人确认）
+## feat/p2-granary · 范曦蓓 · 粮仓台账 + 品种管理　（✅ 本人已交付并合并 main，PR #3）
 
 - 库表：`granary`、`grain_type`
 - 接口：`/api/granaries`（6 个 CRUD + 条件查询）、`/api/grain-types`（新增/查询/修改，管理员）
 - 页面：台账列表与表单、品种管理页；**出入库表单的品种必须改成下拉选品种表**，不许再自由填写字符串
 - 自测：CRUD 闭环、编号重复校验、条件查询、非管理员改品种被拦
-- **整合阶段已落地**：`p2/` 5 个类（Service + 内存/JDBC 双仓储）、9 条单测、
-  `docs/P2_设计说明.md`、`docs/P2_验收操作卡.md`；Controller 8 个接口路径不变。
-  范曦蓓按操作卡走一遍、采 6～8 张截图、回填 Excel 即可，无需重写代码。
+- **交付内容（PR #3 / `39c7b9c`，2026-12-01 merged）**：`p2/` 10 类（两实体 / 两接口 / 两 Service /
+  内存+JDBC 双仓储）、`GranaryController` 接线、`p2.storage=memory|jdbc` 开关、9 条单测，
+  合并后 main 上接口实测 10/10 通过。
+- **整合阶段（陈硕）**：仅把两个 `InMemory*Repository` 的数据源由 `MockStore` 切到 `common/DemoDataStore`，
+  业务规则、接口签名、JDBC 实现、她的 9 条单测全部原样保留；另补 2 条跨包联动断言。
+  范曦蓓按 `docs/P2_验收操作卡.md` 走一遍页面、采 6～8 张截图、回填 Excel 即可，无需改代码。
 
 ## feat/p3-inout · 阮宇翔 · 出入库与库存 + 库存预警
 

@@ -120,11 +120,11 @@ class InventoryServiceTest {
         com.grainshield.p2.GranaryService granaryService =
                 new com.grainshield.p2.GranaryService(
                         new com.grainshield.p2.InMemoryGranaryRepository(store));
-        Map<String, Object> g = new HashMap<String, Object>();
-        g.put("granary_code", "G-004");
-        g.put("name", "南郊粮仓");
-        Map<String, Object> created = granaryService.createGranary(g);
-        long newId = ((Number) created.get("id")).longValue();
+        com.grainshield.p2.Granary input = new com.grainshield.p2.Granary();
+        input.setGranaryCode("G-004");
+        input.setName("南郊粮仓");
+        com.grainshield.p2.Granary created = granaryService.create(input);
+        long newId = created.getId().longValue();
 
         // 同一个 store：P3 的入库校验应认识这个新仓
         Map<String, Object> order = service.createInbound(body(newId, "玉米", 10), operator(2));

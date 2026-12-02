@@ -1,47 +1,27 @@
 package com.grainshield.p2;
 
-import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 /**
- * P2 粮仓台账 + 品种管理 · 范曦蓓（整合人陈硕按 p1/p4 样板补齐实现）—— 仓储接口
- *
- * 两个实现靠 application.yml 的 grainshield.p2.storage 开关切换，与 P1/P3/P4/P5 一致：
- *   InMemoryGranaryRepository  内存演示数据（默认，零依赖，clone 即跑）
- *   JdbcGranaryRepository      MySQL 真库（storage=jdbc，走 granary / grain_type 两张表）
- *
- * 业务层只依赖本接口，字段名与 openapi.yaml / db/schema.sql 完全一致（snake_case）。
+ * 粮仓持久化接口。memory / jdbc 两套实现由 grainshield.p2.storage 开关选择，
+ * Controller 与 Service 只依赖本接口，页面和契约都不用感知底层是内存还是 MySQL。
  */
 public interface GranaryRepository {
 
-    /** 粮仓列表，keyword 匹配名称或编号 */
-    List<Map<String, Object>> listGranaries(String keyword);
+    /** 条件查询：keyword 同时模糊匹配编号与名称；granaryCode / name 为契约里的独立筛选参数 */
+    List<Granary> findAll(String keyword, String granaryCode, String name);
 
-    /** 按主键取回，未找到返回 null */
-    Map<String, Object> findGranaryById(long id);
+    Granary findById(long id);
 
-    /** 编号是否已存在；excludeId 非空时排除自身（更新场景） */
-    boolean granaryCodeExists(String granaryCode, Long excludeId);
+    Granary insert(Granary granary);
 
-    /** 该粮仓是否存在库存记录（F-03：有库存禁删） */
-    boolean hasInventory(long granaryId);
+    Granary update(long id, Granary granary);
 
-    Map<String, Object> insertGranary(String granaryCode, String name, String address,
-                                      BigDecimal capacity, Long keeperId);
+    void delete(long id);
 
-    /** 白名单字段（granary_code/name/address/capacity/keeper_id）替换更新 */
-    Map<String, Object> updateGranary(long id, Map<String, Object> patch);
+    /** 编号唯一校验；excludeId 为修改时排除自身 */
+    boolean existsCode(String granaryCode, Long excludeId);
 
-    void deleteGranary(long id);
-
-    /** 品种列表（出入库登记下拉数据源） */
-    List<Map<String, Object>> listGrainTypes();
-
-    /** 品种名称是否已存在；excludeId 非空时排除自身 */
-    boolean grainTypeNameExists(String grainTypeName, Long excludeId);
-
-    Map<String, Object> insertGrainType(String grainTypeName);
-
-    Map<String, Object> updateGrainType(long id, String grainTypeName);
+    /** 该粮仓当前库存合计（吨），删除前做「有库存禁止删除」判断 */
+    double stockOf(long granaryId);
 }

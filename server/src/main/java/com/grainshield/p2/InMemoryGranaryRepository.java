@@ -5,16 +5,23 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * P2 粮仓台账 + 品种管理 —— 内存仓储（默认实现）
+ * P2 粮仓台账 · 范曦蓓（交付）／整合人陈硕（数据源统一）
  *
- * 数据全部委托 common.DemoDataStore（全包共享的统一内存数据源）：
- * 在默认 memory 模式下，这里新增的粮仓会被 P3 的入库校验看见、
- * 被 P5 的看板计数看见，全链路数字联动，不再各说各话。
- * storage=jdbc 时本实现让位给 JdbcGranaryRepository，业务代码不动。
+ * 内存实现（默认，grainshield.p2.storage=memory）：委托 common/DemoDataStore，
+ * 即内存模式下 P2/P3/P4/P5 共用的唯一数据仓，基线严格对齐 db/demo_data.sql。
+ *
+ * 【整合说明】原实现读写 P6 的 MockStore，注释里写「P3/P4/P5 看到的数据完全一致」，
+ * 但当时 P4/P5 的内存实现各自持有独立快照（P5 粮仓甚至叫「城东一号仓」），
+ * 实际并不联动：README 也记录了「看板跨模块断点」。整合后把依赖换成 DemoDataStore，
+ * 建仓 → P3 可立即入库 → P5 看板计数 +1 全链路打通，业务规则与接口签名均未改动。
+ *
+ * 接真实数据库时把 storage 切成 jdbc 即可，本类会退出容器。
  */
 @Repository
 @ConditionalOnProperty(name = "grainshield.p2.storage", havingValue = "memory", matchIfMissing = true)
@@ -27,58 +34,99 @@ public class InMemoryGranaryRepository implements GranaryRepository {
     }
 
     @Override
-    public List<Map<String, Object>> listGranaries(String keyword) {
-        return store.listGranaries(keyword);
+    public List<Granary> findAll(String keyword, String granaryCode, String name) {
+        List<Granary> out = new ArrayList<>();
+        for (Map<String, Object> row : store.listGranaries(keyword)) {
+            Granary g = map(row);
+            if (contains(g.getGranaryCode(), granaryCode) && contains(g.getName(), name)) {
+                out.add(g);
+            }
+        }
+        return out;
     }
 
     @Override
-    public Map<String, Object> findGranaryById(long id) {
-        return store.findGranary(id);
+    public Granary findById(long id) {
+        Map<String, Object> row = store.findGranary(id);
+        return row == null ? null : map(row);
     }
 
     @Override
-    public boolean granaryCodeExists(String granaryCode, Long excludeId) {
-        return store.granaryCodeExists(granaryCode, excludeId);
+    public Granary insert(Granary granary) {
+        return map(store.insertGranary(
+                granary.getGranaryCode(), granary.getName(), granary.getAddress(),
+                granary.getCapacity(), granary.getKeeperId()));
     }
 
     @Override
-    public boolean hasInventory(long granaryId) {
-        return store.hasInventory(granaryId);
+    public Granary update(long id, Granary granary) {
+        Map<String, Object> patch = new LinkedHashMap<>();
+        patch.put("granary_code", granary.getGranaryCode());
+        patch.put("name", granary.getName());
+        patch.put("address", granary.getAddress());
+        patch.put("capacity", granary.getCapacity());
+        patch.put("keeper_id", granary.getKeeperId());
+        return map(store.updateGranary(id, patch));
     }
 
     @Override
-    public Map<String, Object> insertGranary(String granaryCode, String name, String address,
-                                             BigDecimal capacity, Long keeperId) {
-        return store.insertGranary(granaryCode, name, address, capacity, keeperId);
-    }
-
-    @Override
-    public Map<String, Object> updateGranary(long id, Map<String, Object> patch) {
-        return store.updateGranary(id, patch);
-    }
-
-    @Override
-    public void deleteGranary(long id) {
+    public void delete(long id) {
         store.deleteGranary(id);
     }
 
     @Override
-    public List<Map<String, Object>> listGrainTypes() {
-        return store.listGrainTypes();
+    public boolean existsCode(String granaryCode, Long excludeId) {
+        return store.granaryCodeExists(granaryCode, excludeId);
     }
 
     @Override
-    public boolean grainTypeNameExists(String grainTypeName, Long excludeId) {
-        return store.grainTypeNameExists(grainTypeName, excludeId);
+    public double stockOf(long granaryId) {
+        double sum = 0D;
+        for (Map<String, Object> row : store.listInventoryByGranary(granaryId)) {
+            Object qty = row.get("quantity");
+            if (qty instanceof Number) {
+                sum += ((Number) qty).doubleValue();
+            }
+        }
+        return sum;
     }
 
-    @Override
-    public Map<String, Object> insertGrainType(String grainTypeName) {
-        return store.insertGrainType(grainTypeName);
+    private static boolean contains(String value, String filter) {
+        if (filter == null || filter.trim().isEmpty()) {
+            return true;
+        }
+        return value != null && value.contains(filter.trim());
     }
 
-    @Override
-    public Map<String, Object> updateGrainType(long id, String grainTypeName) {
-        return store.updateGrainType(id, grainTypeName);
+    private static Granary map(Map<String, Object> row) {
+        Granary g = new Granary();
+        g.setId(asLong(row.get("id")));
+        g.setGranaryCode(asString(row.get("granary_code")));
+        g.setName(asString(row.get("name")));
+        g.setAddress(asString(row.get("address")));
+        g.setCapacity(asDecimal(row.get("capacity")));
+        // DemoDataStore 对空缺的 keeper_id 落 0；JDBC 实现是 NULL，这里归一成 null 保持一致
+        Long keeperId = asLong(row.get("keeper_id"));
+        g.setKeeperId(keeperId == null || keeperId == 0L ? null : keeperId);
+        g.setCreatedAt(asString(row.get("created_at")));
+        return g;
+    }
+
+    private static Long asLong(Object value) {
+        return value instanceof Number ? ((Number) value).longValue() : null;
+    }
+
+    private static BigDecimal asDecimal(Object value) {
+        if (value instanceof BigDecimal) {
+            return (BigDecimal) value;
+        }
+        if (value instanceof Number) {
+            return BigDecimal.valueOf(((Number) value).doubleValue());
+        }
+        return value == null ? null : new BigDecimal(String.valueOf(value));
+    }
+
+    private static String asString(Object value) {
+        return value == null ? null : String.valueOf(value);
     }
 }
