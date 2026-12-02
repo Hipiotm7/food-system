@@ -966,4 +966,41 @@ th {
     flex: 1;
   }
 }
+
+/* ---- 粮食主题对齐：保留上面的结构，只把配色统一到全站设计变量 ---- */
+.env-page { max-width: none; margin: 0; padding: 0; color: var(--text); }
+.hero h1 { color: var(--forest); }
+.hero p { color: var(--muted); }
+.tag { background: #E8F2E2; border-color: #C8E0CC; color: var(--rice); }
+.tag-danger { background: var(--danger-bg); border-color: #EBC9C5; color: var(--danger); }
+.card { background: var(--paper); border-color: var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.card-head h2 { border-left-color: var(--sprout); }
+.hint, .tip, .note, .batch-meta { color: var(--muted); }
+.field { color: var(--muted); }
+input, select, textarea { background: #FCFDF9; border-color: #D6E0CE; color: var(--text); border-radius: 8px; }
+input:focus, select:focus, textarea:focus { border-color: var(--rice); box-shadow: 0 0 0 3px rgba(63,125,78,.12); }
+button { border-radius: 8px; }
+button.primary { background: var(--rice); }
+button.ghost { background: var(--paper); border-color: var(--line); color: var(--text); }
+button.link { color: var(--rice); }
+.form-error { background: var(--danger-bg); border-color: #EBC9C5; color: var(--danger); }
+.tip code { background: #F1F6EE; color: var(--rice); }
+.batch-text { border-color: #D6E0CE; }
+.danger, .result-nums .bad { color: var(--danger); }
+.result-nums .ok { color: var(--rice); }
+.batch-result { border-top-color: var(--line); }
+.failure-wrap { border-color: #EBC9C5; }
+.failure-table th { background: #FDF4F2; color: #8A3B34; }
+.failure-table th, .failure-table td { border-bottom-color: #F5E4E1; }
+th, td { border-bottom-color: var(--line); }
+th { background: var(--head-bg); color: #40564A; }
+.badge.ok { background: #E8F2E2; color: var(--rice); border-color: #C8E0CC; }
+.badge.danger { background: var(--danger-bg); color: var(--danger); border-color: #EBC9C5; }
+.alarm-tags span { background: var(--harvest-bg); border-color: #F0D0AC; color: #9A5B12; }
+.empty { background: #F7FAF3; border-color: var(--line); color: var(--muted); }
+.alarm-item { border-color: #F0D9C2; background: #FFFCF7; border-left-color: var(--harvest); }
+.alarm-top, .alarm-values { color: #5A4A34; }
+.toast.success { background: var(--rice); }
+.toast.warn { background: var(--harvest); }
+.toast.error { background: var(--danger); }
 </style>

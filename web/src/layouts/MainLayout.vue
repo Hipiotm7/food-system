@@ -1,9 +1,24 @@
 <template>
   <div class="layout">
     <aside class="sidebar">
-      <div class="logo">
-        <div class="name">Grain Shield</div>
-        <div class="sub">基层小型粮仓基础管理系统</div>
+      <div class="gs-logo">
+        <div class="gs-mark">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 21V6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+            <ellipse cx="12" cy="3.6" rx="1.7" ry="2.5" fill="currentColor"/>
+            <ellipse cx="8.6" cy="7.6" rx="1.7" ry="2.4" fill="currentColor"/>
+            <ellipse cx="15.4" cy="7.6" rx="1.7" ry="2.4" fill="currentColor"/>
+            <ellipse cx="8.6" cy="12.1" rx="1.7" ry="2.4" fill="currentColor"/>
+            <ellipse cx="15.4" cy="12.1" rx="1.7" ry="2.4" fill="currentColor"/>
+            <ellipse cx="8.6" cy="16.6" rx="1.7" ry="2.4" fill="currentColor"/>
+            <ellipse cx="15.4" cy="16.6" rx="1.7" ry="2.4" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="name">粮盾</div>
+          <div class="en">Grain Shield</div>
+          <div class="sub">基层小型粮仓基础管理系统</div>
+        </div>
       </div>
 
       <div class="nav-group">
@@ -25,6 +40,24 @@
         <div class="group-title">环境与系统</div>
         <router-link class="nav-item" to="/env" :class="{active: route.path==='/env'}">环境数据</router-link>
         <router-link class="nav-item" to="/system" :class="{active: route.path==='/system'}">用户与备份</router-link>
+      </div>
+
+      <div class="gs-side-foot">
+        <svg viewBox="0 0 46 88" xmlns="http://www.w3.org/2000/svg">
+          <path d="M23 84V18" stroke="#8FB79A" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <ellipse cx="23" cy="10" rx="3" ry="6" fill="#8FB79A"/>
+          <ellipse cx="15" cy="20" rx="3" ry="5.6" fill="#8FB79A"/>
+          <ellipse cx="31" cy="20" rx="3" ry="5.6" fill="#8FB79A"/>
+          <ellipse cx="15" cy="31" rx="3" ry="5.6" fill="#8FB79A"/>
+          <ellipse cx="31" cy="31" rx="3" ry="5.6" fill="#8FB79A"/>
+          <ellipse cx="15" cy="42" rx="3" ry="5.6" fill="#8FB79A"/>
+          <ellipse cx="31" cy="42" rx="3" ry="5.6" fill="#8FB79A"/>
+          <ellipse cx="15" cy="53" rx="3" ry="5.6" fill="#8FB79A"/>
+          <ellipse cx="31" cy="53" rx="3" ry="5.6" fill="#8FB79A"/>
+          <path d="M23 62C15 60 9 64 7 70" stroke="#8FB79A" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          <path d="M23 70C31 68 37 72 39 78" stroke="#8FB79A" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        </svg>
+        <span>GRAIN SHIELD</span>
       </div>
     </aside>
 

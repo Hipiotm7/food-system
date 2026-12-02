@@ -40,6 +40,26 @@ npm run dev
 打开 <http://localhost:5173> → 应看到登录页。Vite 已把 `/api/**` 代理到 8080，
 **不需要配跨域、不需要改 baseURL**。
 
+### 单端口演示 / 公网发布（整合新增）
+
+`web/serve.js` 把「前端构建产物 + `/api` 反向代理」合并到一个 HTTP 服务，
+只需暴露一个端口，便于课堂投屏、内网穿透或云端托管：
+
+```bash
+cd web
+npm run build          # 生成 dist/
+npm start              # 默认 http://localhost:4173，读 PORT 环境变量
+```
+
+启动时自动探测 `GS_API`（默认 `http://127.0.0.1:8080`）：
+
+- 后端可达 → 请求走**真实 Spring Boot**，数据来自 `common/DemoDataStore`；
+- 后端不可达（例如云端沙箱没有 Java 运行时）→ 自动切到 `web/demoApi.js`，
+  它实现**完全相同的 `{code,message,data}` 契约、基线数据与联动规则**，
+  `scripts/regression_check.py` 的 23 项回归在其上同样 23/23 通过。
+
+可用 `GS_MODE=demo` 强制走镜像；`PORT` / `GS_API` / `GS_DIST` 均可用环境变量覆盖。
+
 ### 演示账号（默认来自 `p1/InMemorySysUserRepository.java`，切 `jdbc` 后来自 `db/demo_data.sql`）
 
 | 账号 | 密码 | 角色 | 能做什么 |
