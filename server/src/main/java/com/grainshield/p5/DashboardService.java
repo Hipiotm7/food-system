@@ -30,8 +30,8 @@ public class DashboardService {
 
     public DashboardService(DashboardRepository repository,
                             BackupWriter backupWriter,
-                            @Value("${grainshield.temperature-max:35.0}") double temperatureMax,
-                            @Value("${grainshield.humidity-max:80.0}") double humidityMax) {
+                            @Value("${grainshield.temperature-max:26.0}") double temperatureMax,
+                            @Value("${grainshield.humidity-max:65.0}") double humidityMax) {
         this.repository = repository;
         this.backupWriter = backupWriter;
         this.temperatureMax = temperatureMax;
@@ -50,6 +50,10 @@ public class DashboardService {
         data.put("warning_count", countWarnings(inventory));
         // 加分功能 G-01 的看板卡片数据；契约 v1.1 之前漏登记，已在 openapi.yaml 补上
         data.put("env_alarm_count", repository.countEnvAlarms(temperatureMax, humidityMax));
+        // 把阈值随汇总一起下发：前端趋势表的「超限/正常」必须与后端告警口径同源，
+        // 不能在 Dashboard.vue 里再写死一套数字（曾经写死 35/80，配置改成 26/65 后页面就自相矛盾）
+        data.put("temperature_max", temperatureMax);
+        data.put("humidity_max", humidityMax);
         return data;
     }
 
