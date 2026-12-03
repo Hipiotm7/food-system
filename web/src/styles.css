@@ -351,17 +351,14 @@ body:has(.login-wrap) { overflow: hidden; }
   .layout { flex-direction: column; }
   .sidebar {
     width: 100%; flex: 0 0 auto; height: auto;
-    padding: 10px 12px; overflow: visible; display: block;
+    padding: 10px; overflow: visible;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
   }
-  .sidebar::after { display: none; }
-  .gs-logo { display: inline-flex; vertical-align: middle; margin-right: 8px; padding: 0; border-bottom: 0; }
-  .gs-logo .name, .gs-logo .en, .gs-logo .sub, .gs-side-foot, .nav-group .group-title { display: none; }
-  .gs-logo .gs-mark { width: 30px; height: 30px; flex-basis: 30px; border-radius: 9px; }
-  .nav-group { display: inline; margin-top: 0; }
+  .sidebar::after, .gs-logo, .gs-side-foot, .nav-group .group-title { display: none; }
+  .nav-group { display: contents; }
   .nav-item {
-    display: inline-block; vertical-align: middle; margin: 3px 5px 3px 0;
-    padding: 7px 10px; white-space: nowrap; font-size: 12.5px;
-    border-radius: 8px; line-height: 1.2;
+    display: block; margin: 0; padding: 8px 4px; text-align: center;
+    white-space: nowrap; font-size: 12px; border-radius: 8px; line-height: 1.2;
   }
   .topbar { height: 50px; padding: 0 14px; }
   .topbar .crumb { display: none; }
