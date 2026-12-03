@@ -43,11 +43,35 @@ const MIME = {
 
 function sendFile(res, file) {
   const ext = path.extname(file).toLowerCase()
-  res.writeHead(200, {
-    'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600'
-  })
+  const name = path.basename(file)
+  // 入口 HTML 与固定名资源（图片等）永不缓存：否则发布新版本后，
+  // 浏览器仍可能拿着旧 index.html 去加载历史 CSS，造成「页面根本没改」。
+  const hashed = /-[A-Za-z0-9_-]{8,}\.(js|css|woff2?|svg|png|jpe?g)$/.test(name)
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream' }
+  if (hashed) {
+    // 文件名带内容 hash，名字变了就是新内容，可长期缓存
+    headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+  } else {
+    headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, s-maxage=0'
+    headers['Pragma'] = 'no-cache'
+    headers['Expires'] = '0'
+  }
+  res.writeHead(200, headers)
   fs.createReadStream(file).pipe(res)
+}
+
+// 兜底：即便浏览器缓存了旧版 index.html，里面引用的历史 hash 文件名
+// 也会回落到当前构建的同名入口资源，保证拿到的永远是最新样式与脚本。
+function resolveStaleAsset(rel) {
+  const m = /^\/assets\/([A-Za-z0-9_]+)-[A-Za-z0-9_-]+\.(css|js)$/.exec(rel)
+  if (!m) return null
+  const dir = path.join(DIST, 'assets')
+  if (!fs.existsSync(dir)) return null
+  const list = fs.readdirSync(dir)
+    .filter(f => f.startsWith(m[1] + '-') && f.endsWith('.' + m[2]))
+    .map(f => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs }))
+    .sort((a, b) => b.t - a.t)
+  return list.length ? path.join(dir, list[0].f) : null
 }
 
 function serveStatic(res, pathname) {
@@ -63,6 +87,8 @@ function serveStatic(res, pathname) {
     sendFile(res, file)
     return
   }
+  const stale = resolveStaleAsset(rel)
+  if (stale) { sendFile(res, stale); return }
   // SPA history 模式：非静态资源一律回退到 index.html
   const index = path.join(DIST, 'index.html')
   if (fs.existsSync(index)) sendFile(res, index)
