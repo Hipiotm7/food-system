@@ -224,12 +224,15 @@ tbody tr:hover td { background: #F7FAF3; }
 
 /* ---------- 登录页 · B2 左主视觉 + 右独立卡片 ---------- */
 .login-wrap {
-  position: relative; min-height: 100vh; overflow: hidden;
+  position: relative; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
   background: var(--forest); display: flex; align-items: stretch;
 }
+/* 登录页锁死一屏，杜绝底部露出页面底色 / 出现可滚动白条 */
+body:has(.login-wrap) { overflow: hidden; }
 .login-bg {
   position: absolute; left: 0; top: 0; bottom: 0; width: 58%;
-  background: url('/assets/login_visual.jpg') left center/cover no-repeat;
+  /* 底部对齐：竖版实拍图在矮窗口下按 cover 缩放时，保住底部谷粒堆不被裁掉 */
+  background: url('/assets/login_visual.jpg') left bottom/cover no-repeat;
   -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 68%, transparent 100%);
   mask-image: linear-gradient(90deg, #000 0%, #000 68%, transparent 100%);
 }
