@@ -238,7 +238,13 @@ body:has(.login-wrap) { overflow: hidden; }
 }
 .login-bg::after {
   content: ""; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(30,51,38,.28) 0%, rgba(30,51,38,.10) 40%, rgba(30,51,38,.55) 100%);
+  /* 只留极淡的上下暗角：预览确认稿的实拍图是原色明亮的，
+     此前底部 .55 的重蒙版会把整屏压暗发闷 */
+  background: linear-gradient(180deg,
+    rgba(30,51,38,.10) 0%,
+    rgba(30,51,38,0) 42%,
+    rgba(30,51,38,0) 72%,
+    rgba(30,51,38,.16) 100%);
 }
 .login-topbar {
   position: absolute; top: 0; left: 0; right: 0; height: 76px; z-index: 3;
@@ -340,8 +346,27 @@ body:has(.login-wrap) { overflow: hidden; }
   .hero-banner { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 620px) {
-  .sidebar { width: 64px; flex-basis: 64px; }
-  .gs-logo .name, .gs-logo .en, .gs-logo .sub, .nav-group .group-title, .nav-item, .gs-side-foot { display: none; }
-  .gs-logo { justify-content: center; padding: 0 0 18px; }
-  .grid-4 { grid-template-columns: 1fr; }
+  /* 手机端：左侧栏改成顶部自动换行的菜单条，8 个板块全部可见可点，
+     不再把 .nav-item 直接隐藏（否则只剩首页看板，进不了其它页面） */
+  .layout { flex-direction: column; }
+  .sidebar {
+    width: 100%; flex: 0 0 auto; height: auto;
+    padding: 10px 12px; overflow: visible; display: block;
+  }
+  .sidebar::after { display: none; }
+  .gs-logo { display: inline-flex; vertical-align: middle; margin-right: 8px; padding: 0; border-bottom: 0; }
+  .gs-logo .name, .gs-logo .en, .gs-logo .sub, .gs-side-foot, .nav-group .group-title { display: none; }
+  .gs-logo .gs-mark { width: 30px; height: 30px; flex-basis: 30px; border-radius: 9px; }
+  .nav-group { display: inline; margin-top: 0; }
+  .nav-item {
+    display: inline-block; vertical-align: middle; margin: 3px 5px 3px 0;
+    padding: 7px 10px; white-space: nowrap; font-size: 12.5px;
+    border-radius: 8px; line-height: 1.2;
+  }
+  .topbar { height: 50px; padding: 0 14px; }
+  .topbar .crumb { display: none; }
+  .content { padding: 14px 12px 32px; }
+  .grid-4, .grid-2 { grid-template-columns: 1fr; }
+  .card { overflow-x: auto; }
+  .page-head { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
