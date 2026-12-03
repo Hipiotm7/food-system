@@ -225,26 +225,27 @@ tbody tr:hover td { background: #F7FAF3; }
 /* ---------- 登录页 · B2 左主视觉 + 右独立卡片 ---------- */
 .login-wrap {
   position: relative; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden;
-  background: var(--forest); display: flex; align-items: stretch;
+  /* 全屏深绿底：取自同一张实拍图顶部纯绿区，主体溶进去无硬边 */
+  background: var(--forest) url('/assets/login_green.jpg') center/100% 100% no-repeat;
+  display: flex; align-items: stretch;
 }
 /* 登录页锁死一屏，杜绝底部露出页面底色 / 出现可滚动白条 */
 body:has(.login-wrap) { overflow: hidden; }
+/* 主视觉 1:1 复刻 B2 确认稿：主体（稻穗尖 → 谷粒堆）按视口高度 93% 等比缩放、
+   底部对齐整张贴入，顶部留 7%。此前用竖版原图 cover 会按窗口宽度放大，
+   窗口越宽顶部被裁越多，故拆成「全屏深绿底 + 独立主体层」，任何比例都上下不裁。 */
 .login-bg {
-  position: absolute; left: 0; top: 0; bottom: 0; width: 58%;
-  /* 底部对齐：竖版实拍图在矮窗口下按 cover 缩放时，保住底部谷粒堆不被裁掉 */
-  background: url('/assets/login_visual.jpg') left bottom/cover no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 68%, transparent 100%);
-  mask-image: linear-gradient(90deg, #000 0%, #000 68%, transparent 100%);
+  position: absolute; inset: 0;
+  background: url('/assets/login_subject.png') left bottom/auto 93% no-repeat;
 }
 .login-bg::after {
   content: ""; position: absolute; inset: 0;
-  /* 只留极淡的上下暗角：预览确认稿的实拍图是原色明亮的，
-     此前底部 .55 的重蒙版会把整屏压暗发闷 */
+  /* 与确认稿一致的底部渐隐带：压暗谷粒，让底部声明小字清晰可读 */
   background: linear-gradient(180deg,
-    rgba(30,51,38,.10) 0%,
-    rgba(30,51,38,0) 42%,
-    rgba(30,51,38,0) 72%,
-    rgba(30,51,38,.16) 100%);
+    rgba(30,51,38,.06) 0%,
+    rgba(30,51,38,0) 30%,
+    rgba(12,28,18,0) 84%,
+    rgba(12,28,18,.58) 100%);
 }
 .login-topbar {
   position: absolute; top: 0; left: 0; right: 0; height: 76px; z-index: 3;
