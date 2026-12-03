@@ -60,18 +60,27 @@ function sendFile(res, file) {
   fs.createReadStream(file).pipe(res)
 }
 
-// 兜底：即便浏览器缓存了旧版 index.html，里面引用的历史 hash 文件名
-// 也会回落到当前构建的同名入口资源，保证拿到的永远是最新样式与脚本。
-function resolveStaleAsset(rel) {
-  const m = /^\/assets\/([A-Za-z0-9_]+)-[A-Za-z0-9_-]+\.(css|js)$/.exec(rel)
+// 当前构建的权威入口资源，直接从 index.html 解析，
+// 不依赖磁盘上是否残留历史文件，也不依赖文件修改时间。
+const ENTRY = {}
+try {
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8')
+  const css = /href="[^"]*\/assets\/(index-[^"]+\.css)"/.exec(html)
+  const js = /src="[^"]*\/assets\/(index-[^"]+\.js)"/.exec(html)
+  ENTRY.css = css ? css[1] : null
+  ENTRY.js = js ? js[1] : null
+} catch (e) { ENTRY.css = null; ENTRY.js = null }
+
+// 入口 CSS/JS 一律回落到当前构建的权威版本：
+// 即便浏览器缓存了旧版 index.html、里面引用的还是历史 hash 文件名，
+// 拿到的也永远是最新样式与脚本，彻底避免「发布了新版，页面还是旧样子」。
+function resolveEntryAsset(rel) {
+  const m = /^\/assets\/index-[A-Za-z0-9_-]+\.(css|js)$/.exec(rel)
   if (!m) return null
-  const dir = path.join(DIST, 'assets')
-  if (!fs.existsSync(dir)) return null
-  const list = fs.readdirSync(dir)
-    .filter(f => f.startsWith(m[1] + '-') && f.endsWith('.' + m[2]))
-    .map(f => ({ f, t: fs.statSync(path.join(dir, f)).mtimeMs }))
-    .sort((a, b) => b.t - a.t)
-  return list.length ? path.join(dir, list[0].f) : null
+  const name = m[1] === 'css' ? ENTRY.css : ENTRY.js
+  if (!name) return null
+  const file = path.join(DIST, 'assets', name)
+  return fs.existsSync(file) ? file : null
 }
 
 function serveStatic(res, pathname) {
@@ -83,12 +92,12 @@ function serveStatic(res, pathname) {
     res.writeHead(403).end('Forbidden')
     return
   }
+  const entry = resolveEntryAsset(rel)
+  if (entry) { sendFile(res, entry); return }
   if (fs.existsSync(file) && fs.statSync(file).isFile()) {
     sendFile(res, file)
     return
   }
-  const stale = resolveStaleAsset(rel)
-  if (stale) { sendFile(res, stale); return }
   // SPA history 模式：非静态资源一律回退到 index.html
   const index = path.join(DIST, 'index.html')
   if (fs.existsSync(index)) sendFile(res, index)
