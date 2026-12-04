@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-整合后全链路接口回归（23 组）：以范曦蓓真实 P2 实现 + 统一 DemoDataStore 为准，
-并覆盖 PR #4（阈值下发）、整合阶段补充的健壮性校验，以及本次新增的
-「启用 / 改密码」按钮所依赖的 P1 用户管理链路。
+整合后全链路接口回归（28 组）：以范曦蓓真实 P2 实现 + 统一 DemoDataStore 为准，
+并覆盖 PR #4（阈值下发）、整合阶段补充的健壮性校验、「启用 / 改密码」按钮所依赖的
+P1 用户管理链路，以及老师课堂补充要求 F-11 湖北粮食供应链的 /api/supply/* 接口与溯源联动。
 
 用法（Windows / macOS / Linux 通用，只需 Python 3 + 运行中的后端）：
     cd server && mvn spring-boot:run          # 终端 A，等出现 Grain Shield backend ready
@@ -63,7 +63,7 @@ def data_of(res):
 
 
 print("=" * 70)
-print("Grain Shield 整合后全链路接口回归（memory 模式 / 23 组 / 范曦蓓 P2 实现）")
+print("Grain Shield 整合后全链路接口回归（memory 模式 / 28 组 / 含 F-11 湖北供应链）")
 print("=" * 70)
 
 # 1 未登录
@@ -284,6 +284,72 @@ probe_status = next((x.get("status") for x in ul2l if x.get("username") == "ui_p
 check("23 校验账号收尾停用，admin/keeper/keeper2 三个基线账号未被改动",
       code_of(tidy) == 200 and base_ok == 3 and probe_status == 0,
       "基线启用数=%s 临时账号status=%s" % (base_ok, probe_status))
+
+# ---- 24~28：F-11 湖北粮食供应链（老师课堂补充要求） ----
+# 24 overview 一次性取数
+h, ov = call("GET", "/api/supply/overview")
+od = data_of(ov) or {}
+check("24 供应链 overview 200 且含 KPI/4段链路/19条出处/批次溯源/最新年2025",
+      code_of(ov) == 200 and isinstance(od.get("kpi"), dict)
+      and len(od.get("chain") or []) == 4
+      and len(od.get("sources") or []) == 19
+      and isinstance(od.get("trace"), list)
+      and od.get("kpi", {}).get("latest_year") == 2025,
+      "code=%s 链路=%s 出处=%s 溯源行=%s 最新年=%s" % (
+          code_of(ov), len(od.get("chain") or []), len(od.get("sources") or []),
+          len(od.get("trace") or []), od.get("kpi", {}).get("latest_year")))
+
+# 25 细分查询接口全部可用；cities 供入库页来源市州下拉
+supply_paths = ["/api/supply/kpi", "/api/supply/chain", "/api/supply/annual",
+                "/api/supply/cities", "/api/supply/varieties", "/api/supply/varieties?year=2025",
+                "/api/supply/procurement", "/api/supply/prices", "/api/supply/trades",
+                "/api/supply/logistics", "/api/supply/sources", "/api/supply/trace"]
+supply_codes = []
+for sp in supply_paths:
+    _, sr = call("GET", sp)
+    supply_codes.append((sp, code_of(sr)))
+_, city_res = call("GET", "/api/supply/cities")
+city_rows = data_of(city_res) or []
+check("25 供应链 12 个细分接口全 200，cities 返回六大主产市州",
+      all(c == 200 for _, c in supply_codes) and len(city_rows) == 6,
+      "失败项=%s 市州数=%s" % ([p for p, c in supply_codes if c != 200], len(city_rows)))
+
+# 26 溯源登记与联动：用系统内真实入库单，不改 /api/inbound 契约
+_, ib_list = call("GET", "/api/inbound")
+ib_rows = data_of(ib_list) or []
+trace_order = ib_rows[0].get("order_no") if ib_rows else None
+h, at = call("POST", "/api/supply/trace", {
+    "order_no": trace_order, "origin_city": "襄阳市", "grade": "国标三等",
+    "purchase_price": "1.29", "destination": "本仓储存"})
+h2, tr = call("GET", "/api/supply/trace")
+tr_rows = data_of(tr) or []
+tr_row = next((x for x in tr_rows if x.get("order_no") == trace_order), {})
+h3, bad_tr = call("POST", "/api/supply/trace",
+                  {"order_no": "NOT-EXIST-000", "origin_city": "荆州市"})
+check("26 溯源登记 200 / GET 联动 traced=true / 不存在单号被拦 400",
+      code_of(at) == 200 and tr_row.get("traced") is True
+      and tr_row.get("origin_city") == "襄阳市" and tr_row.get("grade") == "国标三等"
+      and code_of(bad_tr) == 400,
+      "登记code=%s 联动=%s 来源=%s 幽灵单code=%s" % (
+          code_of(at), tr_row.get("traced"), tr_row.get("origin_city"), code_of(bad_tr)))
+
+# 27 与仓库打通：溯源表 join 的必须是真实入库单
+h, ov2 = call("GET", "/api/supply/overview")
+ov2_trace = (data_of(ov2) or {}).get("trace") or []
+ib_order_set = set(r.get("order_no") for r in ib_rows)
+check("27 批次溯源与真实入库单 join（overview.trace 单号全部存在于 /api/inbound）",
+      code_of(ov2) == 200 and len(ov2_trace) > 0
+      and all(x.get("order_no") in ib_order_set for x in ov2_trace),
+      "溯源行=%s 入库单=%s" % (len(ov2_trace), len(ib_rows)))
+
+# 28 供应链 CSV 导出
+h, scsv = call("GET", "/api/supply/export", raw=True)
+s_text = scsv.decode("utf-8", "replace")
+check("28 供应链 CSV 带 BOM + 含年度序列/市州/批次溯源/数据来源清单",
+      scsv.startswith(b"\xef\xbb\xbf")
+      and all(k in s_text for k in ["全省粮食产量年度序列", "六大主产市州",
+                                    "本仓批次溯源", "数据来源清单"]),
+      "bytes=%s 前缀=%s" % (len(scsv), scsv[:3]))
 
 print("=" * 70)
 ok = sum(1 for _, c, _ in results if c)

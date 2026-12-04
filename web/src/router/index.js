@@ -9,6 +9,7 @@ const routes = [
     children: [
       { path: '', redirect: '/dashboard' },
       { path: 'dashboard', component: () => import('../views/Dashboard.vue'), meta: { title: '首页看板' } },
+      { path: 'supply', component: () => import('../views/Supply.vue'), meta: { title: '湖北粮食供应链' } },
       { path: 'granary', component: () => import('../views/Granary.vue'), meta: { title: '粮仓台账' } },
       { path: 'grain-type', component: () => import('../views/GrainType.vue'), meta: { title: '品种管理' } },
       { path: 'inbound', component: () => import('../views/Inbound.vue'), meta: { title: '入库登记' } },

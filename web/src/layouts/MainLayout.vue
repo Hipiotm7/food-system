@@ -37,6 +37,10 @@
         <router-link class="nav-item" to="/inventory" :class="{active: route.path==='/inventory'}">库存与预警</router-link>
       </div>
       <div class="nav-group">
+        <div class="group-title">供应链数据</div>
+        <router-link class="nav-item" to="/supply" :class="{active: route.path==='/supply'}">湖北粮食供应链</router-link>
+      </div>
+      <div class="nav-group">
         <div class="group-title">环境与系统</div>
         <router-link class="nav-item" to="/env" :class="{active: route.path==='/env'}">环境数据</router-link>
         <router-link class="nav-item" to="/system" :class="{active: route.path==='/system'}">用户与备份</router-link>

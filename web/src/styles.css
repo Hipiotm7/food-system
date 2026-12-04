@@ -347,7 +347,7 @@ body:has(.login-wrap) { overflow: hidden; }
   .hero-banner { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 620px) {
-  /* 手机端：左侧栏改成顶部自动换行的菜单条，8 个板块全部可见可点，
+  /* 手机端：左侧栏改成顶部自动换行的菜单条，9 个板块全部可见可点，
      不再把 .nav-item 直接隐藏（否则只剩首页看板，进不了其它页面） */
   /* 按父级 100% 锁宽（不用 100vw，部分浏览器会算成含滚动条的更大值），
      防止宽表格把整页撑宽、把菜单挤出屏幕 */

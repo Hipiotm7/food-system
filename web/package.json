@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "start": "node serve.js",
-    "serve": "node serve.js"
+    "serve": "node serve.js",
+    "demo": "vite build && node start-demo.mjs"
   },
   "dependencies": {
     "vue": "^3.4.21",

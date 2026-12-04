@@ -1,17 +1,24 @@
 openapi: 3.0.3
 info:
   title: Grain Shield 一期 API 契约
-  version: 1.1.0
+  version: 1.2.0
   description: |
-    基层小型粮仓基础管理系统（一期）接口契约 v1.1：v1.0 由高兴冻结；P5 合入后补登记
+    基层小型粮仓基础管理系统（一期）接口契约 v1.2：v1.0 由高兴冻结；P5 合入后补登记
     DashboardSummary.env_alarm_count 与 POST /api/backup 的 BackupLog 响应体，契约升至 v1.1。
     P4 合入后补登记 POST /api/env-data/batch 的 BatchResult 响应体（未改变既有字段语义，版本不变）；
     temp_limit / humidity_limit 的默认值与 application.yml 的 grainshield.temperature-max / humidity-max 一致。
+    v1.2（2026-12-03，整合人陈硕）：按老师课堂补充要求「要有供应链部分、要接入真实数据 API」，
+    新增 F-11 湖北粮食供应链板块，补登记 14 个 /api/supply/* 操作（含 GET /export 与 POST /trace）。
+    数据来自湖北省统计局历年统计公报、国家统计局湖北调查总队、湖北省粮食局、
+    武汉国家粮食交易中心及各市州统计公报，共 19 条出处，附 URL 与发布日期，
+    以项目内快照 server/src/main/resources/supply/hubei_grain_data.json 落地；
+    云端 Node 镜像 web/demoApi.js 用同一份数据实现同契约接口。既有 33 个操作字段语义未改。
     后续变更由整合人陈硕统一同步。
     - 全链路统一 snake_case：数据库字段 = 接口 JSON 字段 = 前端表单字段名，禁止在 Java/JS 层改名。
     - 统一返回体 {code, message, data}；code 200 成功，400 参数错误，401 未登录，403 无权限，500 服务异常。
     - 一期不做分页，列表接口返回全量数组。
-    - 范围外功能（气象 / 交通 / IoT / GPS / 自动预警 / GIS / 韧性评估 / 智能调度）一律不进本契约。
+    - 范围外功能（气象 / 交通 / IoT / GPS 实时接口 / 自动预警 / GIS / 韧性评估 / 智能调度）一律不进本契约；
+      F-11 的官方公开统计离线快照 + 本组自建查询接口属于一期必做，不在此列。
     - 修改任何字段必须先找整合人陈硕，禁止口头约定。
 
 servers:
@@ -29,6 +36,8 @@ tags:
     description: 负责人 柳萤（一期只做手动录入，不做 IoT 自动采集）
   - name: P5 首页看板与备份
     description: 负责人 王润泽（兼产出验证材料）
+  - name: P6 整合扩展 · 湖北粮食供应链
+    description: 负责人 陈硕（老师课堂补充要求 F-11；真实公开数据快照 + 与入库单溯源联动）
 
 security:
   - token: []
@@ -727,6 +736,272 @@ paths:
               schema:
                 type: string
 
+  # ============ P6 整合扩展 · 湖北粮食供应链 F-11（陈硕 / v1.2 新增） ============
+  /api/supply/overview:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 板块一次性取数（KPI / 链路 / 年度 / 品种 / 市州 / 价格 / 交易 / 出处 / 批次溯源）
+      operationId: supplyOverview
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SupplyOverview' }
+
+  /api/supply/kpi:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 四张指标卡数据（全部由真实快照派生）
+      operationId: supplyKpi
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SupplyKpi' }
+
+  /api/supply/chain:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 四段供应链链路（上游产地 / 收购仓容 / 本仓库存 / 加工外销）
+      operationId: supplyChain
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SupplyChainNode' }
+
+  /api/supply/annual:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 全省粮食产量年度序列（2021—2025）
+      operationId: supplyAnnual
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { type: object } }
+
+  /api/supply/cities:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 六大主产市州 2024 粮食产量（供入库来源市州下拉）
+      operationId: supplyCities
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { type: object } }
+
+  /api/supply/varieties:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 分品种产量结构
+      operationId: supplyVarieties
+      x-owner: 陈硕
+      parameters:
+        - name: year
+          in: query
+          required: false
+          schema: { type: integer, default: 2024, enum: [2024, 2025] }
+          description: 统计年份，默认 2024
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { type: object }
+
+  /api/supply/procurement:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 2024 中晚稻收购进度 / 准备仓容 / 最低收购价
+      operationId: supplyProcurement
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { type: object }
+
+  /api/supply/prices:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 价格传导（原粮收购 / 成品批发 / 超市零售）
+      operationId: supplyPrices
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { type: object }
+
+  /api/supply/trades:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 地方储备粮交易（武汉国家粮食交易中心成交记录）
+      operationId: supplyTrades
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { type: object } }
+
+  /api/supply/logistics:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 物流周转与港口吞吐
+      operationId: supplyLogistics
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { type: object } }
+
+  /api/supply/sources:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 数据来源清单（19 条，含发布机构 / 标题 / 发布日期 / URL）
+      operationId: supplySources
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SupplySource' }
+
+  /api/supply/trace:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 本仓批次溯源（真实入库单 join 上游产地 / 等级 / 收购价 / 去向）
+      operationId: supplyTraceList
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SupplyTrace' }
+    post:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 登记 / 覆盖一张入库单的溯源信息（前端在提交入库后调用，不改原入库接口）
+      operationId: supplyTraceAttach
+      x-owner: 陈硕
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplyTraceInput' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Result'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SupplyTrace' }
+        '400':
+          description: 单据号为空或入库单不存在
+
+  /api/supply/export:
+    get:
+      tags: [P6 整合扩展 · 湖北粮食供应链]
+      summary: 导出湖北供应链分析报表 CSV（带 BOM，含年度序列 / 市州 / 批次溯源 / 出处清单）
+      operationId: supplyExport
+      x-owner: 陈硕
+      responses:
+        '200':
+          description: CSV 文件流
+          content:
+            text/csv:
+              schema:
+                type: string
+
 components:
   securitySchemes:
     token:
@@ -743,6 +1018,96 @@ components:
       schema: { type: integer }
 
   schemas:
+    # ---------- P6 整合扩展 · 湖北粮食供应链 F-11 ----------
+    SupplySource:
+      type: object
+      description: 一条官方公开数据出处，共 19 条，可逐条核对
+      properties:
+        id: { type: string, example: S01 }
+        org: { type: string, description: 发布机构 }
+        title: { type: string, description: 公报 / 公告 / 新闻标题 }
+        date: { type: string, description: 发布日期 }
+        url: { type: string, format: uri, description: 官方出处 URL }
+
+    SupplyChainNode:
+      type: object
+      properties:
+        step: { type: integer, example: 3 }
+        label: { type: string, example: 本仓库存 }
+        title: { type: string }
+        text: { type: string }
+        core: { type: boolean, description: true 表示由现有仓库系统承载 }
+
+    SupplyKpi:
+      type: object
+      description: 四张指标卡，全部由官方快照派生，不写死
+      properties:
+        latest_year: { type: integer, example: 2025 }
+        grain_output: { type: number, example: 2791.16 }
+        grain_output_yoy: { type: number }
+        rice_output: { type: number, example: 1889.25 }
+        rice_share_pct: { type: number }
+        top6_sum: { type: number }
+        top6_share_pct: { type: number }
+        procurement_100m_jin: { type: number, example: 144.48 }
+        procurement_yoy: { type: number }
+        procurement_forecast: { type: number }
+
+    SupplyTrace:
+      type: object
+      description: 真实入库单与上游产地信息 join 后的一行
+      properties:
+        order_no: { type: string }
+        granary_id: { type: integer }
+        granary_name: { type: string }
+        grain_type: { type: string }
+        quantity: { type: number }
+        origin_city: { type: string, description: 来源市州，空串表示待补录 }
+        grade: { type: string, description: 等级 }
+        purchase_price: { type: string, description: 收购价（元/斤），字符串以避免精度口径差异 }
+        destination: { type: string }
+        created_at: { type: string }
+        traced: { type: boolean, description: 是否已登记溯源信息 }
+
+    SupplyTraceInput:
+      type: object
+      required: [order_no]
+      properties:
+        order_no: { type: string, description: 必须是系统内已存在的入库单号 }
+        origin_city: { type: string }
+        grade: { type: string }
+        purchase_price: { type: string }
+        destination: { type: string }
+
+    SupplyOverview:
+      type: object
+      description: GET /api/supply/overview 的 data，页面一次取数即可渲染
+      properties:
+        meta: { type: object, description: 口径说明（principle / scope_note 等） }
+        kpi: { $ref: '#/components/schemas/SupplyKpi' }
+        chain:
+          type: array
+          items: { $ref: '#/components/schemas/SupplyChainNode' }
+        province_annual: { type: array, items: { type: object } }
+        province_by_variety_2024: { type: object }
+        province_by_variety_2025: { type: object }
+        province_sown_area_by_variety_2024: { type: object }
+        province_by_season_2024: { type: object }
+        city_output_2024: { type: array, items: { type: object } }
+        city_annual_xiaogan: { type: array, items: { type: object } }
+        derived_concentration_2024: { type: object }
+        procurement_2024: { type: object }
+        price_monitor_2024_03: { type: object }
+        reserve_trades: { type: array, items: { type: object } }
+        purchase_field_survey_2024_09: { type: object }
+        logistics: { type: array, items: { type: object } }
+        sources:
+          type: array
+          items: { $ref: '#/components/schemas/SupplySource' }
+        trace:
+          type: array
+          items: { $ref: '#/components/schemas/SupplyTrace' }
+
     Result:
       type: object
       required: [code, message, data]
